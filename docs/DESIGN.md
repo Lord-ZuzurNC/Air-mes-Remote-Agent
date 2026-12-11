@@ -25,6 +25,26 @@ Source of truth for this project. The general registry (`projets.md`, skill
   exempt the app from battery optimisation (and/or keep a persistent
   notification), same as other BLE/fitness apps do. Accepted risk: without
   that exemption the OS can kill the service.
+- **Board rework decisions (Lord, 2026-12-11)**, to apply in the schematic
+  and the next layout; the component table below is not yet updated:
+  - **Microphone: TDK `T5838`** (PDM, bottom port, 3.5 × 2.65 mm, in
+    production) replaces the `ICS-43434` (end of life). Read on the
+    ESP32-S3's I2S0 in PDM mode; the amplifier moves to I2S1. DigiKey
+    `MMICT5838-00-012`; not found at LCSC.
+  - **USB-C: 16-pin `TYPE-C 16PIN 2MD(073)`** (SHOU HAN, LCSC C2765186)
+    replaces the 6-pin. D+/D- go to IO19/IO20 so the module flashes over
+    its own USB Serial/JTAG; BOOT (IO0) and EN get pads. Reverses the
+    2026-11-11 "charge-only" decision: BLE OTA needs a first flash.
+  - **Board: 4 layers, 0402 support passives**, to fit the ~20 unplaced
+    passives and route past the battery.
+  - **True power-off**: the regulator gets a switched enable (power latch
+    on the Power button) instead of being tied to VBAT.
+  - **32.768 kHz crystal on IO15/IO16**: connected-idle ~3.5 → ~0.45 mA
+    (see *Power budget*).
+  - **Display FPC connector: `FH12A` (top contact)** — the received panel
+    (marked `FPC-A002 20.04.08`, not `GDEY0213B74`) has its contacts on
+    the front face. Its outline and controller (SSD1675A or SSD1680) are
+    still to be measured.
 
 ## Bluetooth — decided
 
