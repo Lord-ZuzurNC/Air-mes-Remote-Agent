@@ -1,0 +1,2 @@
+(fp_lib_table (version 7)
+  (lib (name "ara") (type "KiCad") (uri "${KIPRJMOD}/ara.pretty") (options "") (descr "ARA project library")))

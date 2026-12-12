@@ -1,0 +1,16 @@
+ERC report (2026-12-11T23:48:01, Encoding UTF8)
+Report includes: Errors, Warnings, Exclusions
+
+***** Sheet /
+[pin_to_pin]: Les pins de type Non spécifié et Power input sont connectées
+    ; warning
+    @(156.21 mm, 271.78 mm): Symbol U4 Pin 17 [PAD, Non spécifié, Ligne]
+    @(151.13 mm, 271.78 mm): Symbol U4 Pin 3 [GND, Power input, Ligne]
+
+ ** ERC messages: 1  Errors 0  Warnings 1
+
+ ** Ignored checks:
+    - Global label only appears once in the schematic
+    - Four connection points are joined together
+    - SPICE model issue
+    - Assigned footprint doesn't match footprint filters
