@@ -1,8 +1,9 @@
 # ARA — schematic rev 1
 
 Single sheet in `kicad/ara.kicad_sch`. Open `kicad/ara.kicad_pro` to
-load the project symbol and footprint tables. The existing PCB is the
-earlier floorplan. The schematic is the pin map for the next layout.
+load the project symbol and footprint tables. The `ara.net` export
+drives the rev 1 placement in `kicad/ara.kicad_pcb`. See the
+[PCB README](README.md) for coordinates, case fit and parity results.
 
 ## MCU and programming
 

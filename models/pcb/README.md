@@ -1,131 +1,242 @@
-# ARA — PCB — v0
+# ARA PCB placement, schematic rev 1
 
-**Status: floorplan only — outline, real library footprints placed
-(32, display boost circuit included), keep-out rule areas, 27 nets
-assigned to pads. No schematic, no routing.** DRC runs and reports 33
-violations (28 errors, 5 warnings) and 84 unconnected items: none is a
-courtyard overlap, a keep-out breach or a board-edge clearance; all 28
-errors are inside two library footprints measured against KiCad's default
-constraints, and the 84 unconnected items are the nets, none of which is
-routed. The bottom 30 mm of the board is packed courtyard to courtyard and
-the support passives are not placed — see **Blocking**.
+**Does it fit? Yes, at nominal case dimensions.** All 72 schematic
+footprints fit on F.Cu in the existing 79.95 × 29.3 mm outline.
+Required added case length for placement is **0 mm**. The case still
+needs the component-envelope updates below. Physical assembly,
+routability and fabrication acceptance remain open.
 
-## Files
+## Files and regeneration
 
-| File                            | Content                                                                                                                                                                                                                                        |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `kicad/gen_floorplan.py`        | Writes the board file as text from the KiCad library footprints; holds every placement number and the pad-to-net table. Also asserts no courtyard bounding boxes overlap each other, the cut-outs or the rule areas, and prints the free area. |
-| `kicad/ara_floorplan.kicad_pcb` | Generated board (KiCad 10.0.6 format)                                                                                                                                                                                                          |
-| `kicad/ara_floorplan.svg`       | `kicad-cli pcb export svg` of Edge.Cuts, F.Cu, F.Fab, F.CrtYd, Dwgs.User, Cmts.User                                                                                                                                                            |
-| `kicad/drc_report.txt`          | Full `kicad-cli pcb drc --severity-all` output                                                                                                                                                                                                 |
-| `BOM_to_buy.md`                 | The shopping list: every part, order code, quantity for one unit                                                                                                                                                                               |
+| File | Purpose |
+| --- | --- |
+| `kicad/ara.net` | KiCad schematic export and the source of refs, footprint IDs, values and pad nets |
+| `kicad/gen_floorplan.py` | Case datums, placements, checks and KiCad text generation |
+| `kicad/ara.kicad_pcb` | Placement-only board paired with `ara.kicad_sch` through `ara.kicad_pro` |
+| `kicad/ara.kicad_pro`, `kicad/ara.kicad_dru` | KiCad project constraints and fab-specific DRC rules |
+| `kicad/ara_floorplan.svg` | Placement plot with copper pads, fabrication and courtyard outlines, case notes and board edges |
+| `kicad/drc_report.txt` | Full KiCad 10.0.6 DRC and schematic-parity report |
+| [SCHEMATIC.md](SCHEMATIC.md) | Circuit, pin assignments and rev 1 BOM changes |
 
-Regenerate and check, from `kicad/`:
+The earlier `ara_floorplan.kicad_pcb` was superseded by `ara.kicad_pcb`.
+The SVG keeps its original filename. Run from `kicad/` with the KiCad
+system footprints and project footprint table available.
 
-```
+```sh
 python3 gen_floorplan.py
-kicad-cli pcb drc --severity-all --output drc_report.txt ara_floorplan.kicad_pcb
+kicad-cli pcb drc --severity-all --schematic-parity --output drc_report.txt ara.kicad_pcb
+kicad-cli pcb export svg --mode-single --fit-page-to-board --exclude-drawing-sheet \
+  --layers Edge.Cuts,F.Cu,F.Fab,F.CrtYd,Dwgs.User,Cmts.User --output ara_floorplan.svg ara.kicad_pcb
 ```
 
-## Conventions
+The generator requires one placement per netlist footprint and checks
+all 269 numbered pin assignments, including 23 KiCad-generated singleton
+nets for open pins, against the library pad numbers. It checks courtyards
+against other footprints, the cut-outs and the rule areas, with a split
+bounding box for U1's T-shaped courtyard. The height checks use the
+nominal case stack and component envelopes.
 
-- Board coordinates = case coordinates (`models/case/README.md`) + (100, 100) mm.
-- Every component is on F.Cu, and F.Cu faces the **back** of the device
-  (the display lies on the other side, which carries no parts). The board
-  is therefore drawn as seen from the back, landscape: case +X to the
-  right, case +Y down.
-- In the device's own words (`models/case/README.md`, *Axes and
-  orientation words*): the antenna and hook end, **right** in the drawing,
-  is the **top** of the device; the screw end, **left** in the drawing, is
-  the **bottom**. The device's right wall (USB-C) is the **upper** edge of
-  the drawing.
-- Thickness 1.0 mm, 2 layers.
-- Reference designators are on F.Fab, not on the silkscreen: this is a
-  floorplan, and at this density they would overlap pads.
+## Stackup and fabrication rules
 
-## Outline
+JLCPCB offers nominal **1.0 mm** four-layer FR-4. The board keeps that
+thickness and uses the published 1.0 mm JLC7628 build, with 1 oz outer
+and 0.5 oz inner copper. The table shows JLCPCB's nominal material
+values. Their quoted finished board thickness has a ±10% tolerance.
+[JLCPCB rigid PCB capabilities](https://jlcpcb.com/capabilities/pcb-capabilities) ·
+[JLCPCB 1.0 mm four-layer stackup](https://cart.jlcpcb.com/client/template/placeOrder/impedance.html)
 
-Rectangle 79.95 × 29.3 mm (case x −43.15 → 36.8, y ±14.65) with three
-internal cut-outs:
+| Layer or dielectric | Thickness (mm) | Planned use or material |
+| --- | ---: | --- |
+| F.Cu | 0.035 | Components and routing, device back |
+| Dielectric 1 | 0.2104 | 7628 prepreg |
+| In1.Cu | 0.0152 | GND plane |
+| Dielectric 2 | 0.400 | FR-4 core |
+| In2.Cu | 0.0152 | Power and routing |
+| Dielectric 3 | 0.2104 | 7628 prepreg |
+| B.Cu | 0.035 | Routing, display side |
 
-| Cut-out  | Region (case mm)                         | Purpose                                                                                  |
-| -------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Slot     | x −39.6 → −36.9, y −6.8 → 7.2 (2.7 × 14) | the display FPC drops through it to J3; centred on the tail, 0.2 mm off the board centre |
-| Holes ×2 | Ø4.4 at (−39.9, ±11.5)                   | the bezel's screw posts pass through and locate the board                                |
+The board file stores the physical stackup and layer intent. KiCad
+stores the DRC settings for that board in the matching project and
+custom rule files. The multilayer capability minima and routing
+defaults below are in millimetres. The 0.15 mm via drill is a published
+capability with a price surcharge. The default via is 0.30 mm drill in
+0.60 mm copper. [JLCPCB rigid PCB capabilities](https://jlcpcb.com/capabilities/pcb-capabilities)
 
-Area 2 274.3 mm². The +X edge is the antenna base line: the module's
-antenna (6 mm) overhangs the board entirely. Between the −X edge and the
-slot a 3.55 mm rail carries the microphone and the two speaker pads; the
-slot leaves 7.85 mm and 7.45 mm of board at its ends; the holes leave
-1.05 mm to the −X edge, 0.95 mm to the long edges and 2.1 / 2.5 mm to the slot.
+| Check | Minimum (mm) |
+| --- | ---: |
+| Track width / copper spacing | 0.09 / 0.09 |
+| Via drill / copper diameter | 0.15 / 0.25 |
+| Via / plated pad annular ring | 0.05 / 0.15 |
+| Hole-to-hole / pad-hole to pad-hole | 0.20 / 0.45 |
+| Copper to routed edges, slots and post openings | 0.20 |
+| Hole-to-copper board minimum | 0.20 |
+| Plated slot width / round NPTH diameter | 0.50 / 0.50 |
+| Pad to track / different-net SMD pad to pad | 0.10 / 0.15 |
+| Solder-mask web for green, red or yellow mask | 0.10 |
 
-The outer 0.95 mm along both long edges (|y| > 13.7) rests on the shell
-ledge; the ledge is cut away at the four switches and at the USB-C.
+## Outline and case datums
+
+Board coordinates are case coordinates + (100, 100) mm. In the view
+from the back, case +X is right toward the antenna and +Y is down.
+The USB wall is at −Y. All parts are on the back-facing F.Cu. The
+B.Cu side faces the display across a 0.4 mm compressed gap.
+
+The outline is x −43.15 through 36.8, y ±14.65. The 2.7 × 14 mm
+FPC slot runs x −39.6 through −36.9, y −6.8 through 7.2. The two
+Ø4.4 mm post holes remain at (−39.9, ±11.5).
+
+| Rule area | Case coordinates (mm) | Restriction |
+| --- | --- | --- |
+| `ANT_KEEPOUT_A`, `ANT_KEEPOUT_B` | x 21.8 to 36.8, \|y\| 9.75 to 14.65 | No tracks, vias, pads, pours or footprints, on all four copper layers |
+| `BATTERY_NO_PARTS` | x −13.2 to 16.55, y ±10 | Footprints excluded. Beyond the rule area's upper X bound, U1's courtyard starts at x 16.6 and its body at x 17.3. |
+| `FPC_TAIL_NO_PARTS` | x −36.9 to −32.2, y −6.05 to 6.45 | Footprints excluded |
+| `JST_PLUG_NO_PARTS` | x −23.1 to −15.2, y 0.3 to 3.5 | Footprints excluded |
+
+U1's library antenna rule starts at the +X board edge and extends
+outward. The separate on-board antenna strips preserve the case keep-out.
+The long-wall ledge starts at |y| = 13.7 with relieved pockets for J1
+and the four switches. The JST-PH is the only 5.5 mm part and stays in
+the existing 9.9 mm tall-part bay. The speaker leaves 4.1 mm below the
+board. The check reserves 0.4 mm of that gap and L1's 3.0 mm body
+retains 1.1 mm nominal vertical clearance. Above the battery lead-end
+allowance the usable height is 3.3 mm. Above the cell there are no parts.
 
 ## Placement
 
-Case coordinates, mm. Rotation is KiCad's (counter-clockwise).
+Coordinates are footprint origins in case millimetres. Rotation is
+KiCad counter-clockwise. Footprint IDs are in `ara.net`.
 
-| Ref                           | Part                                          | Library footprint                                                                       | x                        | y      | Rot     |
-| ----------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------ | ------ | ------- |
-| U1                            | ESP32-S3-WROOM-1-N16R8                        | `RF_Module:ESP32-S3-WROOM-1`                                                            | 30.05                    | 0      | 270     |
-| MK1                           | ICS-43434                                     | `Sensor_Audio:InvenSense_ICS-43434-6_3.5x2.65mm`                                        | −41.375                  | −0.71  | 0       |
-| J1                            | USB-C, charge-only, SHOU HAN TYPE-C 6P(073)   | `Connector_USB:USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal` — see Blocking 2 | −18.75                   | −12.5  | 180     |
-| J2                            | Battery header, JST S2B-PH-SM4-TB             | `Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal`                        | −19.15                   | 8.6    | 180     |
-| J3                            | Display FPC, 24 × 0.5 mm, Hirose FH12A / FH12 | `Connector_FFC-FPC:Hirose_FH12-24S-0.5SH_1x24-1MP_P0.50mm_Horizontal`                   | −27.3                    | 0.2    | 270     |
-| U2                            | TP4056                                        | `Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm`                                  | −20.5                    | −5.4   | 0       |
-| U3                            | MAX17048G+T10                                 | `Package_DFN_QFN:TDFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.2mm`                                   | −15.0                    | −4.0   | 0       |
-| U4                            | MAX98357AETE+T                                | `Package_DFN_QFN:TQFN-16-1EP_3x3mm_P0.5mm_EP1.23x1.23mm`                                | −30.1                    | −11.0  | 0       |
-| U5                            | AP2112K-3.3TRG1                               | `Package_TO_SOT_SMD:SOT-23-5`                                                           | 0                        | 11.85  | 0       |
-| TP1, TP2                      | speaker wire pads                             | `TestPoint:TestPoint_Pad_1.5x1.5mm`                                                     | −41.375                  | ±6.5   | 0       |
-| SW1–SW4                       | Alps SKRTLAE010                               | `Button_Switch_SMD:SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010`                       | ±8.0                     | ±12.55 | 0 / 180 |
-| L1                            | 47 µH, Cenker CKCS4030-47uH/M                 | `Inductor_SMD:L_Cenker_CKCS4030`                                                        | −34.55                   | 11.1   | 90      |
-| Q1                            | Si1308EDL                                     | `Package_TO_SOT_SMD:SOT-323_SC-70`                                                      | −27.7                    | 10.4   | 0       |
-| R1                            | 1 MΩ                                          | `Resistor_SMD:R_0603_1608Metric`                                                        | −30.7                    | 9.99   | 0       |
-| R2                            | 2.2 Ω                                         | `Resistor_SMD:R_0603_1608Metric`                                                        | −30.7                    | 11.47  | 0       |
-| C4                            | 4.7 µF / 25 V                                 | `Capacitor_SMD:C_0603_1608Metric`                                                       | −34.55                   | 7.72   | 0       |
-| D1, D2                        | MBR0530T1G                                    | `Diode_SMD:D_SOD-123`                                                                   | −35.75, −33.4            | −11.35 | 90      |
-| D3                            | MBR0530T1G                                    | `Diode_SMD:D_SOD-123`                                                                   | −34.55                   | −7.85  | 0       |
-| C3                            | 4.7 µF / 25 V                                 | `Capacitor_SMD:C_0603_1608Metric`                                                       | −27.27                   | −11.3  | 90      |
-| C2                            | 1 µF / 25 V                                   | `Capacitor_SMD:C_0603_1608Metric`                                                       | −25.2                    | −11.3  | 90      |
-| C12, C11, C10, C5, C9, C7, C6 | 1 µF / 25 V                                   | `Capacitor_SMD:C_0603_1608Metric`                                                       | −23.5 → −14.5, pitch 1.5 | −1.2   | 90      |
+| Ref | Schematic value | Case X (mm) | Case Y (mm) | Rotation |
+| --- | --- | ---: | ---: | ---: |
+| U1 | ESP32-S3-WROOM-1-N16R8 | 30.05 | 0 | 270° |
+| MK1 | MMICT5838-00-012 | -41.375 | 0 | 270° |
+| J1 | TYPE-C 16PIN 2MD(073) | -18.75 | -12.225 | 180° |
+| J2 | S2B-PH-SM4-TB | -19.15 | 8.6 | 180° |
+| J3 | FH12A-24S-0.5SH(55) | -27.3 | 0.2 | 270° |
+| TP1 | SPK_P | -41.375 | 6.5 | 0° |
+| TP2 | SPK_N | -41.375 | -6.5 | 0° |
+| SW1 | SKRTLAE010 Power | 8 | 12.55 | 0° |
+| SW2 | SKRTLAE010 Talk | -8 | 12.55 | 0° |
+| SW3 | SKRTLAE010 Stop | 8 | -12.55 | 180° |
+| SW4 | SKRTLAE010 Menu | -8 | -12.55 | 180° |
+| R4 | 5.1k 1% | -17.7 | -6.9 | 180° |
+| R5 | 5.1k 1% | -20.7 | -6.9 | 180° |
+| U2 | TP4056 | -17.4 | -3.22 | 180° |
+| R6 | 6.8k 1% | -14.19 | 3 | 0° |
+| C18 | 10u / 10V | -15.08 | -6.69 | 180° |
+| C19 | 10u / 10V | -22.7 | -5.7 | 180° |
+| U3 | MAX17048G+T10 | -12.15 | 11.8 | 90° |
+| C20 | 100n X7R | -13.95 | 10.75 | 90° |
+| R7 | 4.7k | -13.9 | 8.85 | 90° |
+| R8 | 4.7k | -14 | 12.76 | 270° |
+| U5 | AP2112K-3.3TRG1 | 1.65 | 11.88 | 0° |
+| C21 | 1u / 25V | -1.43 | 10.62 | 180° |
+| C22 | 1u / 25V | 4.44 | 10.92 | 90° |
+| D4 | MBR0530T1G | 13.33 | 11.3 | 0° |
+| D5 | MBR0530T1G | -2.81 | 12.51 | 180° |
+| Q2 | Si1308EDL | 17.25 | 11.3 | 0° |
+| R9 | 100k | 4.43 | 12.77 | 270° |
+| R10 | 100k | 13.8 | 13.1 | 180° |
+| R11 | 100k | -3.74 | 10.57 | 0° |
+| Y1 | 32.768 kHz X1A0001410001 | 19.67 | -12.05 | 0° |
+| C16 | 10p C0G | 20.83 | -10.26 | 0° |
+| C17 | 10p C0G | 18.9 | -10.26 | 180° |
+| C14 | 10u / 10V | 16 | -10.9 | 180° |
+| C15 | 100n X7R | 17 | -12.7 | 90° |
+| C13 | 1u / 25V | 14.9 | -12.7 | 90° |
+| R3 | 10k | 15.9 | -12.7 | 90° |
+| TP3 | MCU_EN | 12.2 | -11.45 | 0° |
+| TP4 | BOOT | 20.1 | 11.5 | 0° |
+| TP5 | UART0_TX | -0.02 | -11.45 | 0° |
+| TP6 | UART0_RX | 3.3 | -11.5 | 0° |
+| TP7 | GND | -2.95 | -11.45 | 0° |
+| U6 | AP2112K-1.8TRG1 | -35.25 | -10.35 | 0° |
+| U7 | SN74AXC2T245RSWR | -41.38 | -3.88 | 90° |
+| C23 | 100n X7R | -42 | 3.35 | 0° |
+| C26 | 1u / 25V | -36.4 | -12.7 | 180° |
+| C27 | 1u / 25V | -34.4 | -12.7 | 0° |
+| C28 | 100n X7R | -42 | -1.9 | 180° |
+| C29 | 100n X7R | -39.6 | -7.9 | 90° |
+| R14 | 100k | -41.5 | -8.3 | 0° |
+| U4 | MAX98357AETE+T | -30.9 | -11.35 | 90° |
+| C24 | 10u / 10V | -27.95 | -12.15 | 270° |
+| C25 | 100n X7R | -25.78 | -9.52 | 180° |
+| R12 | 634k 1% | -27.66 | -9.83 | 180° |
+| R13 | 100k | -23.3 | -6.9 | 180° |
+| L1 | 47uH CKCS4030-47uH/M | -35.08 | 11.42 | 0° |
+| Q1 | Si1308EDL | -30.98 | 10.43 | 180° |
+| C3 | 4u7 / 25V | -30.95 | 12.38 | 0° |
+| D3 | MBR0530T1G | -26.14 | 10.41 | 180° |
+| D2 | MBR0530T1G | -34.55 | 7.68 | 180° |
+| D1 | MBR0530T1G | -26.14 | 12.78 | 0° |
+| R1 | 1M | -28.97 | 12.23 | 270° |
+| R2 | 2R2 | -28.97 | 10.3 | 270° |
+| C4 | 4u7 / 25V | -38.55 | 8.2 | 180° |
+| C2 | 1u / 25V | -14.4 | 1 | 90° |
+| C5 | 1u / 25V | -22.7 | -2.61 | 180° |
+| C6 | 1u / 25V | -22.75 | -1.03 | 180° |
+| C7 | 1u / 25V | -33.8 | -7.06 | 180° |
+| C9 | 1u / 25V | -25.72 | -11.13 | 180° |
+| C10 | 1u / 25V | -37 | -7.7 | 180° |
+| C11 | 1u / 25V | -22.7 | -4.16 | 180° |
+| C12 | 1u / 25V | -25.72 | -12.68 | 180° |
 
-U4 and U5 use the footprints KiCad's own symbols for those parts point to
-(`Audio:MAX98357A`, `Regulator_Linear:AP2112K-3.3`). L1's footprint is the
-library's own for the part on the shopping list.
+### What moved and what the case must follow
 
-J1 is on the device's right wall, mouth toward −Y, 1.0 mm behind the
-case's outer face; its body overhangs the board edge by 1.25 mm.
+- **J1** uses the GCT USB4105-xx-A land pattern assigned by the schematic
+  for the SHOU HAN TYPE-C 16PIN 2MD(073). Its origin moves inward
+  0.275 mm in Y, from −12.500 to −12.225, to retain the mouth at
+  (−18.75, −15.90). The new nominal envelope is 8.94 mm wide,
+  3.16 mm high and 7.35 mm deep, versus 8.94 × 3.20 × 7.15 mm in the
+  old ghost. Update the USB ghost to x −23.22 to −14.28, y −15.90
+  to −8.55 and z 5.74 to 8.90. The existing 9.64 × 3.90 mm wall
+  opening covers the new envelope at the same mouth location. A
+  supplier drawing specifies a 0.8 mm reference PCB. Verify the
+  received part's tab dimensions, stake reach, retention and
+  display-side protrusion on the nominal 1.0 mm PCB. The land pattern
+  also has four DRC findings at its locating holes.
+  [Shou Han product drawing](https://www.ichub.com/rest/portal/general/v3/image/QmdvP3nCU3RTmwhPq3oiNz49Qfb7DGJHrKTmyKG63ae1bL#page=1) ·
+  [GCT USB4105](https://gct.co/connector/usb4105)
+- **MK1** changes to TDK T5838 with its footprint origin at the acoustic
+  port. The origin moves from (−41.375, −0.71) to (−41.375, 0), and
+  rotation is now 270°. Keep the Ø1.0 mm bezel port centered there.
+  Update the mic ghost and gasket for the 3.5 × 2.65 mm body extending
+  x −42.700 to −40.050 and y −1.040 to 2.460. Check the acoustic seal
+  around the Ø0.5 mm PCB sound hole with the real microphone.
+- **Other case ghosts** should follow U2 (−17.4, −3.22, 180°),
+  U3 (−12.15, 11.8, 90°), U4 (−30.9, −11.35, 90°), U5
+  (1.65, 11.88, 0°) and L1 (−35.08, 11.42, 0°). L1's nominal
+  4 × 4 mm body runs x −37.08 to −33.08, y 9.42 to 13.42.
+  D1's 1.8 mm body envelope stops at y 13.68, 0.02 mm inside
+  the nominal ledge. Its assembly courtyard extends over the ledge.
+  This is a tolerance-sensitive fit.
+- **Fixed datums** include all switch actuators, the JST-PH mouth
+  and plug reserve, the FH12A mouth facing the slot, the two speaker
+  wire pads and the ESP32 module and antenna. Verify the actual folded
+  panel tail's contact side before assembly.
 
-J3 is 5.7 mm inboard of the panel's bottom end, mouth toward the slot. The
-tail comes off the panel on the other side of the board, turns down
-through the slot and folds back into J3. The FH12A (top contact) and FH12
-(bottom contact) share this land pattern (Hirose catalogue, one table for
-both); which one is fitted depends on the panel, see Blocking 3.
+### Component groups and remaining area
 
-J2's mouth faces −Y. The 3.9 mm in front of it (down to y = 0.3) is kept
-free for the mated plug and the lead bend.
+R4 and R5 are each 1.67 mm from the corresponding CC pad. The charger
+and gauge bypasses serve U2 and U3 from adjacent pockets, and the latch
+diodes, Q2 and their resistors sit along the SW1 and U5 edge strip.
+U7 and its bypasses flank MK1 on the bottom-end rail. U6 is across the
+slot near its −Y end. Amplifier U4 stays near the speaker pads.
 
-The mic's sound port (NPTH Ø0.5 in the footprint) lands at case
-(−41.375, 0), under the bezel's Ø1.0 port.
+Y1 and its two load caps occupy the nearest usable strip to U1 IO15/16
+outside the antenna keep-out. Crystal-pad straight-line distances
+to their module pads are about 6.4 and 7.5 mm. U1's 3.3 V and EN pins
+lie farther down the antenna-side pad row. The same keep-out limits
+C14/C15 and the EN network to roughly 17–18 mm straight-line distance.
+The module-side bypass and RTC connections need review during routing.
 
-TP1/TP2 are on the rail at the bottom edge, 3.8 mm from the speaker's end.
-
-Rule areas in the board file:
-
-| Name                   | Region (case mm)                  | Forbids                                               |
-| ---------------------- | --------------------------------- | ----------------------------------------------------- |
-| `ANT_KEEPOUT_A` / `_B` | x 21.8 → 36.8, \|y\| 9.75 → 14.65 | tracks, vias, pads, copper pour, footprints           |
-| `BATTERY_NO_PARTS`     | x −13.2 → 16.55, y ±10            | footprints (battery is 0.3 mm under the board)        |
-| `FPC_TAIL_NO_PARTS`    | x −36.9 → −32.2, y −6.05 → 6.45   | footprints (the tail runs 1.0–1.3 mm under the board) |
-| `JST_PLUG_NO_PARTS`    | x −23.1 → −15.2, y 0.3 → 3.5      | footprints (mated plug, lead bend)                    |
-
-The antenna strips are the part of the 15 mm keep-out that falls on the
-board: the two bands beside the module body, back to 15 mm behind the
-antenna base line. The module footprint's own T-shaped courtyard covers
-15 mm to each side of and ahead of the antenna, which here lies entirely
-beyond the board edge. The battery area stops 0.25 mm short of the
-battery's top end (x = 16.8), where the module's library courtyard begins.
+The bare board area is **2,274.3 mm²**. The 0.1 mm raster has
+**181.0 mm²** of free placement area after the courtyards, rule areas,
+cut-outs and ledges, including **158.2 mm²** outside the speaker
+footprint. Much of it is distributed along the battery edges and
+the bottom-end rail. The estimate measures remaining surface area,
+with the 9.9 mm tall-part bay still occupied by the fixed JST-PH and
+USB-C assembly envelopes.
 
 ## Display boost circuit
 
@@ -182,216 +293,51 @@ does not change that). FPC pin n is therefore on J3 pad 25 − n:
 | 23      | VGL        | `EPD_PREVGL`                      | 2      |
 | 24      | VCOM       | `EPD_VCOM`                        | 1      |
 
-Where the parts are: the seven capacitors that hang on one panel pin each
-(C12, C11, C10, C5, C9, C7, C6) are in a row behind J3's pads.
-L1 and C4 are on the left side of J3 (case +Y), Q1, R1 and R2 beside its
-GDR/RESE end; D1–D3, C3 and C2 are on the right side (−Y), next to U4.
-`EPD_SW` has to cross from one side of J3 to the other (about 20 mm,
-around J3's mouth or under it on the other layer), and the VGH/VGL pads
-are 10–14 mm from their diodes.
+L1, Q1, C3 and D3 cluster at the +Y end of J3. The four `EPD_SW`
+pad centers span **6.03 mm** at most, compared with about 20 mm in the
+earlier placement. L1's switch pad and Q1's drain are about 2.1 mm
+apart. C4 feeds L1 from its other side and D1/D2/C3 form the charge-pump
+group. C2 is across the JST plug corridor, about 11.3 mm from its
+J3 pad. These are geometry measurements. The routed loop area and
+switch-node waveform still need validation.
 
-## Nets
+## DRC and schematic parity
 
-Assigned to pads, not routed. Pin numbers come from KiCad's symbol library
-except where noted; the display's are in the section above.
-
-| Net                                                                                                                             | Pads                                                                                                                                                     |
-| ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `I2S_BCLK`                                                                                                                      | U1.4 (IO4), U4.16 (BCLK), MK1.4 (SCK)                                                                                                                    |
-| `I2S_WS`                                                                                                                        | U1.5 (IO5), U4.14 (LRCLK), MK1.1 (WS)                                                                                                                    |
-| `I2S_DOUT`                                                                                                                      | U1.6 (IO6) → U4.1 (DIN)                                                                                                                                  |
-| `I2S_DIN`                                                                                                                       | MK1.6 (SD) → U1.7 (IO7)                                                                                                                                  |
-| `SPK_P`, `SPK_N`                                                                                                                | U4.9 (OUTP) → TP1, U4.10 (OUTN) → TP2                                                                                                                    |
-| `EPD_BUSY`, `EPD_CS`, `EPD_MOSI`, `EPD_SCK`, `EPD_DC`, `EPD_RST`                                                                | U1.17 (IO9), U1.18 (IO10), U1.19 (IO11), U1.20 (IO12), U1.21 (IO13), U1.22 (IO14) → J3                                                                   |
-| `EPD_GDR`, `EPD_RESE`, `EPD_SW`, `EPD_CP`, `EPD_PREVGH`, `EPD_PREVGL`, `EPD_VSH1`, `EPD_VSH2`, `EPD_VSL`, `EPD_VCOM`, `EPD_VDD` | see *Display boost circuit*                                                                                                                              |
-| `VBUS`                                                                                                                          | J1 A9/B9, U2.4 (VCC), U2.8 (CE)                                                                                                                          |
-| `VBAT`                                                                                                                          | J2.1, U2.5 (BAT), U3.2 (CELL), U3.3 (VDD), U4.7/8 (VDD), U5.1 (VIN), U5.3 (EN)                                                                           |
-| `+3V3`                                                                                                                          | U5.5 (VOUT), U1.2, MK1.5, J3.9/10 (VCI, VDDIO), L1.1, C4.1, C6.1                                                                                         |
-| `GND`                                                                                                                           | U1.1/40/41, MK1.2 (LR)/3, U2.3/9, U3.1/4/9, U4.3/11/15/17, U5.2, J1 A12/B12/shell, J2.2, J3.8/17, R1.2, R2.2, D2.1, one pad of each of C2, C4–C7, C9–C12 |
-
-Choices made here that a schematic has to confirm:
-
-- The ten module GPIOs (four I2S, six display) are a provisional pick. Mic
-  and amplifier share one clock pair.
-- The display's supply (VCI, VDDIO, L1) is on the always-on `+3V3`; no
-  load switch.
-- The amplifier runs from `VBAT`, as `docs/DESIGN.md` sizes it (0.93 W at
-  3.7 V); the regulator sits between `VBAT` and `+3V3`, enable tied to its
-  input (always on).
-- Q1 is wired 1 = gate, 2 = source, 3 = drain, and the diodes pad 1 =
-  cathode: the usual SC-70-3 MOSFET and SOD-123 assignments, not checked
-  against the Vishay and onsemi datasheets.
-- U3's pin numbers and J2's polarity are from memory, not from a library
-  symbol or the cell's datasheet. The cell's lead polarity is not
-  documented by its seller either.
-- Left without a net: the switches, J1's CC pins, U1's other GPIOs, U2
-  PROG/TEMP/status, U3 I2C/alert, U4 gain and shutdown, J3 pads 6, 18, 19,
-  21, 24.
-
-## DRC — actual output
-
-`kicad-cli pcb drc --severity-all`, KiCad 10.0.6, default board constraints
-(no project file), machine locale French. Header and footer verbatim:
+KiCad 10.0.6, French CLI locale. From `drc_report.txt` verbatim
 
 ```
-** Found 33 DRC violations **
-** Found 84 unconnected pads **
+** Found 23 DRC violations **
+** Found 199 unconnected pads **
 ** Found 0 Footprint errors **
 ```
 
-All 33, grouped by identical message (count on the left):
+The 23 violations are **20 errors and 3 warnings**. The 199
+unconnected items are the unrouted connections. There are zero
+placement-induced DRC errors and zero schematic-parity findings.
 
-```
-12 [drill_out_of_range]: Taille du trou en dehors de la plage (configuration des contraintes du PCB trou min 0,3000 mm ; réel 0,2000 mm)
-     Rule: configuration des contraintes du PCB; error — Pad métallisé 41 [GND] de U1
- 8 [hole_clearance]: Violation d'isolation des trous (configuration des contraintes des trous isolation 0,2500 mm; réel 0,0993 mm)
-     Rule: configuration des contraintes des trous; error — Pad 1 de SW1, SW2, SW3, SW4 (2 each)
- 8 [hole_clearance]: Violation d'isolation des trous (configuration des contraintes des trous isolation 0,2500 mm; réel 0,1500 mm)
-     Rule: configuration des contraintes des trous; error — Pad MP de SW1, SW2, SW3, SW4 (2 each)
- 4 [silk_edge_clearance]: Silkscreen clipped by board edge
-     Rule: configuration des contraintes de la sérigraphie; warning — Segment de U1 sur F.Silkscreen (2), Segment de D3 sur F.Silkscreen (2)
- 1 [lib_footprint_mismatch]: L'empreinte 'ESP32-S3-WROOM-1' ne correspond pas à la copie en librairie 'RF_Module'
-     Local override; warning — Empreinte U1
-```
+| Count | Check | Finding |
+| ---: | --- | --- |
+| 8 | `hole_clearance` | SW1–SW4 pad 1 to locating NPTH, 0.0993 mm against 0.20 mm |
+| 8 | `hole_clearance` | SW1–SW4 MP pad to locating NPTH, 0.1500 mm against 0.20 mm |
+| 4 | `hole_clearance` | J1 GND contacts to locating NPTH, 0.1944 mm against 0.20 mm |
+| 2 | `silk_edge_clearance` | U1 library silkscreen extends past the antenna-end edge |
+| 1 | `silk_overlap` | D1 and R1 markings are close at the edge of the boost cluster |
 
-The 84 unconnected items, all one message, counted by net:
+All 20 errors are internal to the library land patterns. They are
+visible in the report and need footprint work or fab disposition before
+release. The U1 0.20 mm exposed-pad drills pass the selected capability
+limit. They require a small-drill selection in the fab order.
 
-```
-84 [unconnected_items]: Missing connection between items
-     GND 35, +3V3 7, VBAT 7, VBUS 3, EPD_SW 3, I2S_BCLK 2, I2S_WS 2, EPD_GDR 2, EPD_RESE 2, EPD_CP 2,
-     EPD_PREVGH 2, EPD_PREVGL 2, I2S_DOUT 1, I2S_DIN 1, SPK_P 1, SPK_N 1, EPD_BUSY 1, EPD_CS 1,
-     EPD_MOSI 1, EPD_SCK 1, EPD_DC 1, EPD_RST 1, EPD_VCOM 1, EPD_VSL 1, EPD_VSH1 1, EPD_VSH2 1, EPD_VDD 1
-```
+## Open fit and routing questions
 
-Reading:
-
-- **`drill_out_of_range` ×12** — the module footprint's thermal vias under
-  its ground pad are 0.2 mm; KiCad's default minimum is 0.3 mm. Real for
-  any fab with a 0.3 mm minimum drill; a fab-capability decision, not a
-  placement fault.
-- **`hole_clearance` ×16** — inside the library's SKRTLAE010 footprint:
-  its two locating holes sit 0.10 / 0.15 mm from its own pads, under the
-  default 0.25 mm. These stay until the board constraints are set or the
-  footprint is adjusted.
-- **`silk_edge_clearance` ×4** — the module's silkscreen outline follows
-  the antenna past the board edge (2); the outline of D3 ends on the FPC
-  slot's edge (2). Cosmetic.
-- **`lib_footprint_mismatch` ×1** — KiCad sees the embedded U1 as differing
-  from its library copy. Cause not isolated; the other 31 footprints,
-  embedded by the same code, are not flagged.
-- **`unconnected_items` ×84** — every net, because nothing is routed.
-- Absent from the report: `courtyards_overlap`, `items_not_allowed`
-  (rule areas), `copper_edge_clearance`, `silk_over_copper`,
-  `silk_overlap`.
-
-## Margins
-
-Courtyard-to-courtyard gaps, from the bounding boxes `gen_floorplan.py`
-prints. The placement is at its limit: in the list below 0.00 means the
-two courtyards share an edge.
-
-| Pair                                                           | Gap (mm) |
-| -------------------------------------------------------------- | -------- |
-| D3 ↔ D1, D2, U4, J3, FPC slot                                  | 0.00     |
-| U4 ↔ C3                                                        | 0.00     |
-| J2 ↔ plug area                                                 | 0.00     |
-| J3 ↔ R1                                                        | 0.01     |
-| R1 ↔ R2; C-row ↔ U2; C-row ↔ plug area                         | 0.02     |
-| Within the C-row                                               | 0.04     |
-| J1 ↔ U2; J3 ↔ Q1; J3 ↔ U4; D1 ↔ D2; U4 ↔ D2                    | 0.05     |
-| J3 ↔ C12; Q1 ↔ R1, R2; U3 ↔ C6, C7                             | 0.07     |
-| J3 ↔ L1; J3 ↔ U2; L1 ↔ C4                                      | 0.10     |
-| L1 ↔ R1, R2                                                    | 0.12     |
-| U5 ↔ battery area                                              | 0.15     |
-| U2 ↔ U3; U3 ↔ battery area                                     | 0.17     |
-| J1 ↔ J3; J1 ↔ battery area                                     | 0.18     |
-| MK1 ↔ FPC slot; MK1 ↔ board edge                               | 0.20     |
-| J1 ↔ C2                                                        | 0.35     |
-| Switch courtyard ↔ battery area; U1 body + 0.25 ↔ battery area | 0.50     |
-| TP1 / TP2 ↔ FPC slot                                           | 0.52     |
-| J2 ↔ J3                                                        | 0.55     |
-| D1 ↔ post hole                                                 | 0.80     |
-| L1 ↔ post hole                                                 | 0.90     |
-
-These are courtyards, not copper: none of the pairs produces a clearance
-error in DRC.
-
-Why it is this tight: under the board the length is used end to end
-(`models/case/README.md`, *Layout*), and between the speaker and the
-battery there are 9.9 mm for everything taller than 4.1 mm. J1 (10.74 mm
-of courtyard along X), J2 (9.2 mm) and U2 share that zone; J1 fits between
-J3's courtyard and the battery area with 0.18 mm on each side. The boost
-circuit is in the two 4.5–4.9 mm bands beside J3 and the 4.7 mm blocks
-between J3 and the slot.
-
-Area left for everything not yet placed, after removing courtyards, the
-cut-outs, the rule areas, the module and the ledge strips: **341.2 mm²**,
-of which 316.1 mm² is not above the speaker (component height limit over
-the speaker: 4.1 mm; elsewhere 7.3 mm down to the case floor). Almost all
-of it is beside the battery (two strips 3.7 mm wide, between and beyond
-the switches), beside the module, and on the bottom rail — not next to
-the ICs that need the passives.
-
-## Blocking
-
-1. **Support passives are not placed, and the room for them is not next
-   to their ICs.** USB-C CC resistors, the TP4056's programming resistor
-   and capacitors, decoupling for U1/U2/U3/U4/U5/MK1, the module's EN
-   network, the fuel gauge's pull-ups, the amplifier's mode resistor:
-   about twenty 0603 parts, listed as section C of `BOM_to_buy.md`. The
-   bottom 30 mm has no free courtyard left; the 341 mm² is elsewhere.
-   Either they go in 0402, or the case gets longer (each millimetre of
-   `fpc_fold` adds 27 mm² in the tall zone), or the battery header
-   changes.
-2. **USB-C footprint is GCT's, the part is SHOU HAN's.** KiCad's library
-   has no footprint for the TYPE-C 6P(073). J1 is the library's GCT
-   USB4125. Against the SHOU HAN drawing the pad columns (±0.5, ±1.52,
-   ±2.75), the shell slot span (8.64), the slot row spacing (3.80) and the
-   distance from the mouth to the front slots (2.60) are the same; pad and
-   slot sizes were not compared. The drawing asks for a 1.6 mm board.
-3. **J3's contact side is undecided.** The panel specification does not
-   say which face of the tail carries the contacts. The footprint is the
-   same; the part differs (FH12A top contact / FH12 bottom contact).
-4. **TP4056 footprint is a generic SOIC-8 with exposed pad** (2.41 × 3.3 mm
-   pad); not checked against the TP4056 datasheet's land pattern.
-5. **Battery protection** is assumed to be in the cell (the seller says
-   so; not verified). If it is not, a protection IC and FET have no place
-   on this board.
-
-## Unvalidated
-
-- Routability: 40 module pins to the bottom end must pass the battery
-  zone, where the board is free of parts but only 2 layers, or the 3.7 mm
-  side strips that also hold the switches and U5. The I2S lines, the six
-  display lines and both supply rails make that trip.
-- `EPD_SW` is a switching node about 20 mm long as placed. The reference
-  layout keeps it short; whether the panel's supplies are clean enough
-  like this is not known.
-- The 1 µF / 25 V capacitors on the ±15–20 V rails are 0603 X5R; their
-  capacitance under that bias is well below 1 µF. The specification asks
-  for the value and the rating, nothing more.
-- U5 is 19 mm from J2 and 17 mm from U1, between two buttons.
-- No copper under the display has been considered for the panel or for
-  the antenna (ground pour extent near x = 22 → 37).
-- The slot is drawn with square corners; a routed slot has a radius.
-- The amplifier is 12 mm from the speaker pads, across the slot's end, and
-  65.4 mm from the antenna; its switching output has not been looked at
-  beyond that.
-- The 3.9 mm in front of J2 for the plug and lead bend is an estimate, not
-  taken from the JST drawing.
-- Switch pads on the long edges sit over the ledge cut-outs only;
-  anything else placed at |y| > 13.7 lands on the ledge.
-
-## Recommended tests
-
-1. Draw the schematic before any routing, with the support passives, then
-   run DRC with `--schematic-parity`; settle the GPIOs, the display supply
-   switch and the regulator's enable there.
-2. Decide Blocking 1 with the schematic's real part count in hand.
-3. Compare J1 against the SHOU HAN drawing pad by pad; check Q1's and the
-   diodes' pinouts against their datasheets.
-4. Set the board constraints for the chosen fab (minimum drill, hole
-   clearance) so the 28 footprint-internal errors are judged against real
-   limits.
-5. Print the SVG at 1:1 and lay the real parts on it, the JST plug
-   included.
+- The case battery and its lead-end allowance are nominal. Actual pack
+  thickness, wrapper and protection board dimensions, JST lead bend,
+  cable polarity and plug access remain unverified. The PCB-to-display
+  gap depends on PCB and foam compression tolerances and on the USB stakes.
+- The minimum nominal D1-to-ledge gap is 0.02 mm. Check the enclosure
+  tolerance there, along with J1's inward shell depth and plug seating,
+  and the microphone gasket and fold into J3. The routed FPC slot will
+  have corner radii.
+- USB, both audio links, the U1 RTC crystal and bypass, power-latch
+  behavior, charger heat, and the display boost network including its
+  25 V capacitor bias derating still need routing or bench validation.

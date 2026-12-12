@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Writes ara_floorplan.kicad_pcb directly (no pcbnew / IPC API needed).
+"""Writes ara.kicad_pcb directly (no pcbnew / IPC API needed).
 
 Board coordinates = case CAD coordinates (models/case/ara_case.sc) + (OX, OY).
 F.Cu is the component side, which faces the BACK of the device, so the board
 is drawn as seen from the back: CAD +X is right, CAD +Y is down.
 
-Run:  python3 gen_floorplan.py && kicad-cli pcb drc ara_floorplan.kicad_pcb
+Run:  python3 gen_floorplan.py && kicad-cli pcb drc --schematic-parity ara.kicad_pcb
 """
+import json
 import math
 import re
 import uuid
 from pathlib import Path
 
 LIB = Path("/usr/share/kicad/footprints")
-OUT = Path(__file__).with_name("ara_floorplan.kicad_pcb")
+HERE = Path(__file__).resolve().parent
+OUT = HERE / "ara.kicad_pcb"
 OX, OY = 100.0, 100.0  # CAD origin (case centre) on the sheet
 
 # --- geometry shared with the case model (same numbers as its parameters) ---
@@ -34,82 +36,162 @@ ANT_X0, ANT_KEEPOUT = PCB_X1, 15.0            # antenna base line = board edge
 MOD_HW = 9.75                                 # module courtyard half width
 PLUG = (-23.1, 0.3, -15.2, 3.5)               # mated JST-PH plug and lead bend, from J2's courtyard (mouth at y 4.2) down
 
-# ref, library, footprint, CAD x, CAD y, rotation (deg, KiCad CCW), value
-SW = ("Button_Switch_SMD", "SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010")
-CAP, RES = ("Capacitor_SMD", "C_0603_1608Metric"), ("Resistor_SMD", "R_0603_1608Metric")
-DIO, TP = ("Diode_SMD", "D_SOD-123"), ("TestPoint", "TestPoint_Pad_1.5x1.5mm")
-PARTS = [
-    ("U1", "RF_Module", "ESP32-S3-WROOM-1", PCB_X1 - 6.75, 0.0, 270, "ESP32-S3-WROOM-1-N16R8"),
-    ("MK1", "Sensor_Audio", "InvenSense_ICS-43434-6_3.5x2.65mm", -C + 2.025, -0.71, 0, "ICS-43434"),
-    ("J1", "Connector_USB", "USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal", -18.75, -12.5, 180,
-     "SHOU HAN TYPE-C 6P(073) on the GCT USB4125 land pattern"),
-    ("J2", "Connector_JST", "JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal", -19.15, 8.6, 180, "S2B-PH-SM4-TB"),
-    ("J3", "Connector_FFC-FPC", "Hirose_FH12-24S-0.5SH_1x24-1MP_P0.50mm_Horizontal", J3_MOUTH + 4.4, FPC_Y, 270,
-     "FH12A-24S-0.5SH(55) or FH12-24S-0.5SH(55)"),
-    ("U2", "Package_SO", "SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm", -20.5, -5.4, 0, "TP4056"),
-    ("U3", "Package_DFN_QFN", "TDFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.2mm", -15.0, -4.0, 0, "MAX17048G+T10"),
-    ("U4", "Package_DFN_QFN", "TQFN-16-1EP_3x3mm_P0.5mm_EP1.23x1.23mm", -30.1, -11.0, 0, "MAX98357AETE+T"),
-    ("U5", "Package_TO_SOT_SMD", "SOT-23-5", 0.0, 11.85, 0, "AP2112K-3.3TRG1"),
-    ("TP1", *TP, -C + 2.025, 6.5, 0, "SPK+ wire pad"),
-    ("TP2", *TP, -C + 2.025, -6.5, 0, "SPK- wire pad"),
-    ("SW1", *SW, 8.0, 12.55, 0, "SKRTLAE010"),
-    ("SW2", *SW, -8.0, 12.55, 0, "SKRTLAE010"),
-    ("SW3", *SW, 8.0, -12.55, 180, "SKRTLAE010"),
-    ("SW4", *SW, -8.0, -12.55, 180, "SKRTLAE010"),
-    # display boost circuit, designators as in the GDEY0213B74 specification, section 12
-    ("L1", "Inductor_SMD", "L_Cenker_CKCS4030", -34.55, 11.1, 90, "47uH CKCS4030-47uH/M"),
-    ("Q1", "Package_TO_SOT_SMD", "SOT-323_SC-70", -27.7, 10.4, 0, "Si1308EDL"),
-    ("R1", *RES, -30.7, 9.99, 0, "1M"),
-    ("R2", *RES, -30.7, 11.47, 0, "2R2"),
-    ("C4", *CAP, -34.55, 7.72, 0, "4u7 25V"),
-    ("D1", *DIO, -35.75, -11.35, 90, "MBR0530T1G"),
-    ("D2", *DIO, -33.4, -11.35, 90, "MBR0530T1G"),
-    ("D3", *DIO, -34.55, -7.85, 0, "MBR0530T1G"),
-    ("C3", *CAP, -27.27, -11.3, 90, "4u7 25V"),
-    ("C2", *CAP, -25.2, -11.3, 90, "1u 25V"),
-    ("C12", *CAP, -23.5, -1.2, 90, "1u 25V"),
-    ("C11", *CAP, -22.0, -1.2, 90, "1u 25V"),
-    ("C10", *CAP, -20.5, -1.2, 90, "1u 25V"),
-    ("C5", *CAP, -19.0, -1.2, 90, "1u 25V"),
-    ("C9", *CAP, -17.5, -1.2, 90, "1u 25V"),
-    ("C7", *CAP, -16.0, -1.2, 90, "1u 25V"),
-    ("C6", *CAP, -14.5, -1.2, 90, "1u 25V"),
-]
-
-# ref -> {pad: net}. Pin numbers are from KiCad's symbol library (Audio:MAX98357A,
-# Regulator_Linear:AP2112K-3.3, Battery_Management:TP4056-42-ESOP8, Sensor_Audio:ICS-43434,
-# RF_Module:ESP32-S3-WROOM-1); MAX17048 and the JST polarity are from memory. The module GPIOs are a
-# provisional pick, not a pin plan.
-G, VBUS, VBAT, V33 = "GND", "VBUS", "VBAT", "+3V3"
-BCLK, WS, DOUT, DIN = "I2S_BCLK", "I2S_WS", "I2S_DOUT", "I2S_DIN"
-SWN, CP, VGH, VGL = "EPD_SW", "EPD_CP", "EPD_PREVGH", "EPD_PREVGL"
-# GDEY0213B74 FPC pin -> net (specification section 5 pin table and section 12 reference circuit).
-# Pins 1, 4 (NC), 6, 7 (TSCL, TSDA) and 19 (VPP) stay open, as the reference circuit draws them.
-EPD = {2: "EPD_GDR", 3: "EPD_RESE", 5: "EPD_VSH2", 8: G, 9: "EPD_BUSY", 10: "EPD_RST", 11: "EPD_DC",
-       12: "EPD_CS", 13: "EPD_SCK", 14: "EPD_MOSI", 15: V33, 16: V33, 17: G, 18: "EPD_VDD", 20: "EPD_VSH1",
-       21: VGH, 22: "EPD_VSL", 23: VGL, 24: "EPD_VCOM"}
-NETS = {
-    "U1": {"1": G, "40": G, "41": G, "2": V33, "4": BCLK, "5": WS, "6": DOUT, "7": DIN,
-           "17": "EPD_BUSY", "18": "EPD_CS", "19": "EPD_MOSI", "20": "EPD_SCK", "21": "EPD_DC", "22": "EPD_RST"},
-    "MK1": {"1": WS, "2": G, "3": G, "4": BCLK, "5": V33, "6": DIN},
-    "U4": {"1": DOUT, "14": WS, "16": BCLK, "7": VBAT, "8": VBAT, "9": "SPK_P", "10": "SPK_N",
-           "3": G, "11": G, "15": G, "17": G},
-    "TP1": {"1": "SPK_P"}, "TP2": {"1": "SPK_N"},
-    "U5": {"1": VBAT, "2": G, "3": VBAT, "5": V33},          # EN tied to VIN: assumption
-    "U2": {"4": VBUS, "8": VBUS, "5": VBAT, "3": G, "9": G},
-    "U3": {"2": VBAT, "3": VBAT, "1": G, "4": G, "9": G},
-    "J1": {"A9": VBUS, "B9": VBUS, "A12": G, "B12": G, "SH": G},
-    "J2": {"1": VBAT, "2": G},
-    # J3 is turned so that its pad 1 lies at -Y; the panel's pin 1 lies at +Y: FPC pin n lands on pad 25 - n
-    "J3": {str(25 - n): net for n, net in EPD.items()},
-    "L1": {"1": V33, "2": SWN}, "C4": {"1": V33, "2": G},
-    "Q1": {"1": "EPD_GDR", "2": "EPD_RESE", "3": SWN},       # SC-70-3: 1 gate, 2 source, 3 drain
-    "R1": {"1": "EPD_GDR", "2": G}, "R2": {"1": "EPD_RESE", "2": G},
-    "D3": {"2": SWN, "1": VGH}, "C5": {"1": VGH, "2": G},    # SOD-123: pad 1 cathode, pad 2 anode
-    "C3": {"1": SWN, "2": CP}, "D2": {"2": CP, "1": G}, "D1": {"1": CP, "2": VGL}, "C11": {"1": VGL, "2": G},
-    "C2": {"1": "EPD_VSH2", "2": G}, "C6": {"1": V33, "2": G}, "C7": {"1": "EPD_VDD", "2": G},
-    "C9": {"1": "EPD_VSH1", "2": G}, "C10": {"1": "EPD_VSL", "2": G}, "C12": {"1": "EPD_VCOM", "2": G},
+# Ref -> case X, Y, KiCad CCW rotation. The netlist supplies all electrical data.
+PARTS = {
+    # Mechanical datums: module antenna base, acoustic port, connector mouths, wall buttons.
+    "U1": (PCB_X1 - 6.75, 0, 270),
+    "MK1": (-C + 2.025, 0, 270),
+    "J1": (-18.75, -15.9 + 3.675, 180),
+    "J2": (-19.15, 8.6, 180),
+    "J3": (J3_MOUTH + 4.4, FPC_Y, 270),
+    "TP1": (-C + 2.025, 6.5, 0),
+    "TP2": (-C + 2.025, -6.5, 0),
+    "SW1": (8, 12.55, 0),
+    "SW2": (-8, 12.55, 0),
+    "SW3": (8, -12.55, 180),
+    "SW4": (-8, -12.55, 180),
+    # Charger and gauge between the USB-C and battery connectors.
+    "R4": (-17.7, -6.9, 180),
+    "R5": (-20.7, -6.9, 180),
+    "U2": (-17.4, -3.22, 180),
+    "R6": (-14.19, 3.0, 0),
+    "C18": (-15.08, -6.69, 180),
+    "C19": (-22.7, -5.7, 180),
+    "U3": (-12.15, 11.8, 90),
+    "C20": (-13.95, 10.75, 90),
+    "R7": (-13.9, 8.85, 90),
+    "R8": (-14.0, 12.76, 270),
+    # Latch in the strip alongside SW1.
+    "U5": (1.65, 11.88, 0),
+    "C21": (-1.43, 10.62, 180),
+    "C22": (4.44, 10.92, 90),
+    "D4": (13.33, 11.3, 0),
+    "D5": (-2.81, 12.51, 180),
+    "Q2": (17.25, 11.3, 0),
+    "R9": (4.43, 12.77, 270),
+    "R10": (13.8, 13.1, 180),
+    "R11": (-3.74, 10.57, 0),
+    # Module RTC, bypass, reset and programming pads.
+    "Y1": (19.67, -12.05, 0),
+    "C16": (20.83, -10.26, 0),
+    "C17": (18.9, -10.26, 180),
+    "C14": (16.0, -10.9, 180),
+    "C15": (17.0, -12.7, 90),
+    "C13": (14.9, -12.7, 90),
+    "R3": (15.9, -12.7, 90),
+    "TP3": (12.2, -11.45, 0),
+    "TP4": (20.1, 11.5, 0),
+    "TP5": (-0.02, -11.45, 0),
+    "TP6": (3.3, -11.5, 0),
+    "TP7": (-2.95, -11.45, 0),
+    # PDM and speaker circuitry around the bottom end of the board.
+    "U6": (-35.25, -10.35, 0),
+    "U7": (-41.38, -3.88, 90),
+    "C23": (-42, 3.35, 0),
+    "C26": (-36.4, -12.7, 180),
+    "C27": (-34.4, -12.7, 0),
+    "C28": (-42.0, -1.9, 180),
+    "C29": (-39.6, -7.9, 90),
+    "R14": (-41.5, -8.3, 0),
+    "U4": (-30.9, -11.35, 90),
+    "C24": (-27.95, -12.15, 270),
+    "C25": (-25.78, -9.52, 180),
+    "R12": (-27.66, -9.83, 180),
+    "R13": (-23.3, -6.9, 180),
+    # E-paper converter: SW pads face the space between L1 and Q1.
+    "L1": (-35.08, 11.42, 0),
+    "Q1": (-30.98, 10.43, 180),
+    "C3": (-30.95, 12.38, 0),
+    "D3": (-26.14, 10.41, 180),
+    "D2": (-34.55, 7.68, 180),
+    "D1": (-26.14, 12.78, 0),
+    "R1": (-28.97, 12.23, 270),
+    "R2": (-28.97, 10.3, 270),
+    "C4": (-38.55, 8.2, 180),
+    "C2": (-14.4, 1.0, 90),
+    "C5": (-22.7, -2.61, 180),
+    "C6": (-22.75, -1.03, 180),
+    "C7": (-33.8, -7.06, 180),
+    "C9": (-25.72, -11.13, 180),
+    "C10": (-37.0, -7.7, 180),
+    "C11": (-22.7, -4.16, 180),
+    "C12": (-25.72, -12.68, 180),
 }
+
+
+TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[^\s()"]+|[()]')
+
+
+def parse(text):
+    """Read KiCad S-expressions, retaining quoted atoms for lossless writing."""
+    stack = [[]]
+    for token in TOKEN.findall(text):
+        if token == "(":
+            child = []
+            stack[-1].append(child)
+            stack.append(child)
+        elif token == ")":
+            stack.pop()
+        else:
+            stack[-1].append(token)
+    assert len(stack) == len(stack[0]) == 1, "Invalid KiCad expression"
+    return stack[0][0]
+
+
+def fields(block, name):
+    return (item for item in block if isinstance(item, list) and item[0] == name)
+
+
+def field(block, name, default=None):
+    return next(fields(block, name), default)
+
+
+def atom(token):
+    return json.loads(token) if token.startswith('"') else token
+
+
+def quote(text):
+    return json.dumps(text, ensure_ascii=False)
+
+
+def render(block):
+    return "(" + " ".join(render(item) if isinstance(item, list) else item for item in block) + ")"
+
+
+def read_netlist():
+    export = parse((HERE / "ara.net").read_text())
+    parts, nets = {}, {}
+    for comp in fields(field(export, "components"), "comp"):
+        ref = atom(field(comp, "ref")[1])
+        assert ref not in parts, f"Duplicate component {ref}"
+        footprint = field(comp, "footprint", [None, '""'])[1]
+        assert atom(footprint), f"{ref}: no footprint assigned"
+        sheet = atom(field(field(comp, "sheetpath"), "tstamps")[1])
+        stamp = atom(field(comp, "tstamps")[1])
+        custom = {}
+        for entry in fields(field(comp, "fields"), "field"):
+            key = atom(field(entry, "name")[1])
+            if key not in {"Footprint", "Datasheet", "Description"}:
+                custom[key] = atom(entry[2]) if len(entry) > 2 else ""
+        properties = {atom(field(entry, "name")[1]) for entry in fields(comp, "property")}
+        parts[ref] = (atom(footprint), atom(field(comp, "value")[1]), sheet.rstrip("/") + "/" + stamp, custom, properties)
+        nets[ref] = {}
+    for net in fields(field(export, "nets"), "net"):
+        name = atom(field(net, "name")[1])
+        for node in fields(net, "node"):
+            ref, pin = (atom(field(node, tag)[1]) for tag in ("ref", "pin"))
+            assert ref in nets and pin not in nets[ref], (ref, pin, name)
+            nets[ref][pin] = name
+    return parts, nets
+
+
+def library_path(footprint):
+    lib, name = footprint.split(":")
+    roots = {atom(field(entry, "name")[1]): atom(field(entry, "uri")[1])
+             for entry in fields(parse((HERE / "fp-lib-table").read_text()), "lib")}
+    root = Path(roots[lib].replace("${KIPRJMOD}", str(HERE))) if lib in roots else LIB / f"{lib}.pretty"
+    return root / f"{name}.kicad_mod"
+
 
 def uid(tag):
     return str(uuid.uuid5(uuid.NAMESPACE_URL, "ara-floorplan/" + tag))
@@ -121,49 +203,81 @@ def rot(x, y, deg):
     return x * math.cos(a) + y * math.sin(a), -x * math.sin(a) + y * math.cos(a)
 
 
-def courtyard_bbox(text, x, y, deg):
-    """Board-space bbox of the footprint's F.CrtYd, in CAD coordinates."""
-    pts = []
-    for m in re.finditer(r'\((?:fp_line|fp_rect|fp_poly)\b(.*?)\(layer "F\.CrtYd"\)', text, re.S):
-        chunk = m.group(1).rsplit("(fp_", 1)[-1]
-        pts += [(float(a), float(b)) for a, b in re.findall(r"\((?:start|end|xy) (-?[\d.]+) (-?[\d.]+)\)", chunk)]
-    rp = [rot(px, py, deg) for px, py in pts]
-    return (x + min(p[0] for p in rp), y + min(p[1] for p in rp),
-            x + max(p[0] for p in rp), y + max(p[1] for p in rp))
+def courtyard_boxes(fp, x, y, deg):
+    """Return conservative courtyard boxes, keeping the module's two T sections."""
+    graphics = [item for item in fp if isinstance(item, list)
+                and item[0] in {"fp_rect", "fp_line", "fp_poly"}
+                and field(item, "layer") == ["layer", '"F.CrtYd"']]
+    points = set()
+    for item in graphics:
+        coords = field(item, "pts")[1:] if item[0] == "fp_poly" else [
+            field(item, "start"), field(item, "end")]
+        points.update(tuple(map(float, xy[1:])) for xy in coords)
+
+    def bounds(vertices):
+        xy = [rot(px, py, deg) for px, py in vertices]
+        return (round(x + min(a for a, _ in xy), 6), round(y + min(b for _, b in xy), 6),
+                round(x + max(a for a, _ in xy), 6), round(y + max(b for _, b in xy), 6))
+
+    if atom(fp[1]) == "ESP32-S3-WROOM-1":
+        # The T crossbar projects past the antenna base line, outside the board.
+        neck = min(abs(px) for px, _ in points)
+        split = next(py for px, py in points if abs(px) == neck and
+                     (max(a for a, _ in points), py) in points)
+        return [bounds((px, py) for px, py in points if abs(px) == neck),
+                bounds((px, py) for px, py in points if py <= split)]
+    assert points, f"Missing courtyard for {fp[1]}"
+    return [bounds(points)]
 
 
-def embed(ref, lib, name, x, y, deg, value):
-    """Library footprint -> board footprint block. Pad/text angles are absolute in a board."""
-    src = (LIB / f"{lib}.pretty" / f"{name}.kicad_mod").read_text()
-    # library item uuids repeat in every copy of a footprint: make them unique per instance
-    src = re.sub(r'\(uuid "([^"]+)"\)', lambda m: f'(uuid "{uid(ref + m.group(1))}")', src)
-    out, bump, net, to_fab = [], False, None, False
-    for line in src.splitlines():
-        s = line.strip()
-        if s.startswith(("(version", "(generator")):
+def embed(ref, footprint, x, y, deg, value, path, custom, properties, nets):
+    """Library footprint -> board footprint. Pad/text angles are absolute in a board."""
+    source = library_path(footprint)
+    if not source.is_file():
+        raise FileNotFoundError(f"{ref}: unknown footprint {footprint} ({source})")
+    fp = parse(source.read_text())
+    assert field(fp, "layer") == ["layer", '"F.Cu"'], (ref, footprint)
+    boxes = courtyard_boxes(fp, x, y, deg)
+    fp[1] = quote(footprint)
+    output = [f'(footprint {fp[1]}', f'(layer "F.Cu") (uuid "{uid(ref)}")',
+              f'(at {OX + x:.4f} {OY + y:.4f} {deg}) (path {quote(path)})']
+    for key, val in custom.items():
+        output.append(f'(property {quote(key)} {quote(val)} (at 0 0 {deg}) (layer "F.Fab")'
+                      ' (hide yes) (effects (font (size 1 1) (thickness 0.15))))')
+    assigned = {}
+    for item in fp[2:]:
+        kind = item[0]
+        if kind in {"version", "generator", "generator_version", "layer"}:
             continue
-        if s.startswith("(footprint "):
-            line = f'(footprint "{lib}:{name}"'
-        elif s == '(layer "F.Cu")' and line.startswith("\t(layer"):
-            line += f'\n\t(uuid "{uid(ref)}")\n\t(at {OX + x:.4f} {OY + y:.4f} {deg})'
-        elif s.startswith('(property "Reference"'):
-            line, bump, to_fab = line.replace("REF**", ref), True, True
-        elif to_fab and s == '(layer "F.SilkS")':
-            line, to_fab = line.replace("F.SilkS", "F.Fab"), False  # a floorplan: designators on F.Fab, not on silkscreen
-        elif s.startswith('(property "Value"'):
-            line, bump = f'\t(property "Value" "{value}"', True
-        elif s.startswith(("(pad ", "(property ", "(fp_text ")):
-            bump = True
-            net = NETS.get(ref, {}).get(s.split('"')[1]) if s.startswith("(pad ") else None
-        elif bump and s.startswith("(at "):
-            v = s[4:-1].split()
-            ang = (float(v[2]) if len(v) > 2 else 0.0) + deg
-            line = f"\t\t(at {v[0]} {v[1]} {ang % 360:g})"
-            if net:
-                line += f'\n\t\t(net "{net}")'
-            bump = False
-        out.append(line)
-    return "\n".join(out), courtyard_bbox(src, x, y, deg)
+        if kind == "attr":
+            # Board BOM/DNP attributes follow the symbol, independent of library defaults.
+            inherited = {"exclude_from_bom", "dnp"}
+            item = [attr for attr in item if attr not in inherited] + sorted(inherited & properties)
+        if kind in {"pad", "property", "fp_text"}:
+            at = field(item, "at")
+            angle = (float(at[3]) if len(at) > 3 else 0) + deg
+            at[3:] = [f"{angle % 360:g}"]
+        if kind == "property" and atom(item[1]) in {"Reference", "Value"}:
+            item[2] = quote(ref if atom(item[1]) == "Reference" else value)
+            field(item, "layer")[1] = '"F.Fab"'
+        if kind == "zone":
+            # Board footprint zones store absolute vertices, unlike pads and graphics.
+            for polygon in fields(item, "polygon"):
+                for point in fields(field(polygon, "pts"), "xy"):
+                    dx, dy = rot(*map(float, point[1:]), deg)
+                    point[1:] = [f"{OX + x + dx:.4f}", f"{OY + y + dy:.4f}"]
+        if kind == "pad":
+            pin = atom(item[1])
+            assert field(item, "net") is None, (ref, pin)
+            if pin:
+                item.append(["net", quote(nets[pin])])
+                assigned[pin] = atom(field(item, "net")[1])
+        stamp = field(item, "uuid")
+        if stamp:
+            stamp[1] = quote(uid(ref + atom(stamp[1])))
+        output.append(render(item))
+    assert assigned == nets, (ref, assigned, nets)
+    return "\n\t".join(output) + "\n)", boxes
 
 
 def P(x, y):
@@ -197,7 +311,8 @@ def note_rect(tag, r, label):
 def keepout(tag, r, footprints_only):
     x0, y0, x1, y1 = r
     rule = "allowed" if footprints_only else "not_allowed"
-    return f'''\t(zone (net 0) (net_name "") (layers "F.Cu" "B.Cu") (uuid "{uid(tag)}") (name "{tag}")
+    layers = '"F.Cu" "B.Cu"' if footprints_only else '"F.Cu" "In1.Cu" "In2.Cu" "B.Cu"'
+    return f'''\t(zone (net 0) (net_name "") (layers {layers}) (uuid "{uid(tag)}") (name "{tag}")
 \t\t(hatch edge 0.5) (connect_pads (clearance 0)) (min_thickness 0.25) (filled_areas_thickness no)
 \t\t(keepout (tracks {rule}) (vias {rule}) (pads {rule}) (copperpour {rule}) (footprints not_allowed))
 \t\t(fill (thermal_gap 0.5) (thermal_bridge_width 0.5))
@@ -211,9 +326,11 @@ HEADER = '''(kicad_pcb
 \t(generator_version "10.0")
 \t(general (thickness 1.0) (legacy_teardrops no))
 \t(paper "A4")
-\t(title_block (title "ARA floorplan v0 - rectangular, 79.95 x 29.3") (comment 1 "Component side (F.Cu) faces the back of the device"))
+\t(title_block (title "ARA rev 1 placement - 79.95 x 29.3") (comment 1 "F.Cu: components and routing, faces the back of the device")
+\t\t(comment 2 "In1.Cu: GND plane / In2.Cu: power and routing / B.Cu: routing")
+\t\t(comment 3 "JLCPCB 1.0 mm JLC7628: limits in ara.kicad_pro and ara.kicad_dru"))
 \t(layers
-\t\t(0 "F.Cu" signal) (2 "B.Cu" signal)
+\t\t(0 "F.Cu" signal) (4 "In1.Cu" power) (6 "In2.Cu" mixed) (2 "B.Cu" signal)
 \t\t(9 "F.Adhes" user "F.Adhesive") (11 "B.Adhes" user "B.Adhesive")
 \t\t(13 "F.Paste" user) (15 "B.Paste" user)
 \t\t(5 "F.SilkS" user "F.Silkscreen") (7 "B.SilkS" user "B.Silkscreen")
@@ -224,7 +341,23 @@ HEADER = '''(kicad_pcb
 \t\t(31 "F.CrtYd" user "F.Courtyard") (29 "B.CrtYd" user "B.Courtyard")
 \t\t(35 "F.Fab" user) (33 "B.Fab" user)
 \t)
-\t(setup (pad_to_mask_clearance 0) (allow_soldermask_bridges_in_footprints no))
+\t(setup (pad_to_mask_clearance 0) (solder_mask_min_width 0.1) (allow_soldermask_bridges_in_footprints no)
+        (stackup
+            (layer "F.SilkS" (type "Top Silk Screen"))
+            (layer "F.Paste" (type "Top Solder Paste"))
+            (layer "F.Mask" (type "Top Solder Mask") (thickness 0.0127) (epsilon_r 3.8))
+            (layer "F.Cu" (type "copper") (thickness 0.035))
+            (layer "dielectric 1" (type "prepreg") (thickness 0.2104) (material "7628") (epsilon_r 4.6))
+            (layer "In1.Cu" (type "copper") (thickness 0.0152))
+            (layer "dielectric 2" (type "core") (thickness 0.4) (material "FR4") (epsilon_r 4.6))
+            (layer "In2.Cu" (type "copper") (thickness 0.0152))
+            (layer "dielectric 3" (type "prepreg") (thickness 0.2104) (material "7628") (epsilon_r 4.6))
+            (layer "B.Cu" (type "copper") (thickness 0.035))
+            (layer "B.Mask" (type "Bottom Solder Mask") (thickness 0.0127) (epsilon_r 3.8))
+            (layer "B.Paste" (type "Bottom Solder Paste"))
+            (layer "B.SilkS" (type "Bottom Silk Screen"))
+        )
+    )
 \t(net 0 "")'''
 
 
@@ -236,11 +369,14 @@ def main():
     # the rule area stops where the module's own library courtyard (0.75 mm behind its body) begins
     batt_zone = (BATT[0], BATT[1], min(BATT[2], PCB_X1 - 19.5 - 0.75), BATT[3])
 
+    parts, nets = read_netlist()
+    if PARTS.keys() != parts.keys():
+        raise ValueError(f"Missing placements: {sorted(parts.keys() - PARTS.keys())}."
+                         f" Unknown placements: {sorted(PARTS.keys() - parts.keys())}.")
     blocks, boxes = [], {}
-    for ref, lib, name, x, y, deg, value in PARTS:
-        text, boxes[ref] = embed(ref, lib, name, x, y, deg, value)
+    for ref, (footprint, value, path, custom, properties) in parts.items():
+        text, boxes[ref] = embed(ref, footprint, *PARTS[ref], value, path, custom, properties, nets[ref])
         blocks.append(text)
-    boxes["U1"] = (PCB_X1 - 19.5 - 0.25, -MOD_HW, PCB_X1, MOD_HW)  # module body + 0.25; its T courtyard is the keep-out
 
     body = [HEADER, *blocks, edge("edge", outline), edge("slot", rect_pts(SLOT)),
             *(hole(i, x, y, POST_R) for i, (x, y) in enumerate(POSTS)),
@@ -255,41 +391,66 @@ def main():
             keepout("FPC_TAIL_NO_PARTS", TAIL, True),
             keepout("JST_PLUG_NO_PARTS", PLUG, True),
             ")"]
-    OUT.write_text("\n".join(body) + "\n")
-
-    # --- self-check + free placement area, on a 0.1 mm raster ---
+    # All rectangles are in case coordinates. Post holes use their actual circular outline.
     def inside(r, x, y):
         return r[0] <= x <= r[2] and r[1] <= y <= r[3]
 
-    cutouts = [SLOT] + [(x - POST_R, y - POST_R, x + POST_R, y + POST_R) for x, y in POSTS]
-    for i, c in enumerate(cutouts):
-        boxes[f"cutout{i}"] = c  # courtyards must stay off the slot and the post holes too
-    for name, z in (("battery zone", batt_zone), ("tail zone", TAIL), ("plug zone", PLUG),
-                    ("antenna strip A", ant_strips[0]), ("antenna strip B", ant_strips[1])):
-        boxes[name] = z  # rule areas: courtyards must stay out of them as well
-    blocked = list(boxes.values())
+    def overlaps(a, b):
+        return (min(a[2], b[2]) - max(a[0], b[0]) > 1e-6 and
+                min(a[3], b[3]) - max(a[1], b[1]) > 1e-6)
+
+    fixed_areas = {"FPC slot": SLOT, "battery": batt_zone, "FPC tail": TAIL,
+                   "JST plug": PLUG, "antenna strip A": ant_strips[0], "antenna strip B": ant_strips[1]}
+    blocked = [r for rectangles in boxes.values() for r in rectangles] + list(fixed_areas.values())
     refs = list(boxes)
-    for i, a in enumerate(refs):
-        for b in refs[i + 1:]:
-            ra, rb = boxes[a], boxes[b]
-            assert (ra[2] <= rb[0] + 1e-6 or rb[2] <= ra[0] + 1e-6 or ra[3] <= rb[1] + 1e-6
-                    or rb[3] <= ra[1] + 1e-6), f"courtyards overlap: {a} {ra} {b} {rb}"
-    board = free = free_tall = 0
-    for ix in range(round(PCB_X0 * 10 - 0.5), round(PCB_X1 * 10)):
-        for iy in range(round(-PCB_HW * 10 - 0.5), round(PCB_HW * 10)):
-            x, y = ix / 10 + 0.05, iy / 10 + 0.05
-            if not (PCB_X0 < x < PCB_X1 and abs(y) < PCB_HW) or inside(SLOT, x, y) or any(
-                    math.hypot(x - px, y - py) < POST_R for px, py in POSTS):
-                continue
-            board += 1
-            if abs(y) > LEDGE_Y or any(inside(r, x, y) for r in blocked):
+    for i, ref in enumerate(refs):
+        obstacles = [(other, q) for other in refs[i + 1:] for q in boxes[other]]
+        obstacles.extend(fixed_areas.items())
+        for r in boxes[ref]:
+            for other, q in obstacles:
+                assert not overlaps(r, q), f"Courtyard overlap: {ref} {r} vs {other} {q}"
+            for px, py in POSTS:
+                nx, ny = max(r[0], min(px, r[2])), max(r[1], min(py, r[3]))
+                assert math.hypot(nx - px, ny - py) >= POST_R, f"{ref} overlaps post hole at {(px, py)}"
+            if ref not in {"J1", "U1", "SW1", "SW2", "SW3", "SW4"}:
+                assert PCB_X0 <= r[0] and r[2] <= PCB_X1, (ref, r)
+                # D1's courtyard margin extends over the ledge. Its 1.8 mm body clears it.
+                max_y = PARTS[ref][1] + 0.9 if ref == "D1" else max(-r[1], r[3])
+                assert max_y <= LEDGE_Y, (ref, r)
+    # Heights in case README Stack/Layout and the package envelopes in SCHEMATIC.md.
+    # The JST body, unlike its solder/assembly courtyard, stops short of the speaker.
+    j2_x, j2_y, j2_angle = PARTS["J2"]
+    assert j2_angle == 180
+    j2_body = (j2_x - 3.95, j2_y - 4.4, j2_x + 3.95, j2_y + 3.2)
+    height = {"J1": 3.16, "J2": 5.5, "J3": 2.0, "L1": 3.0, "U1": 3.1,
+              **dict.fromkeys(("SW1", "SW2", "SW3", "SW4"), 3.3)}
+    pcm = (BATT[0] - BATT_PCM, BATT[1], BATT[0], BATT[3])
+    for ref, rectangles in boxes.items():
+        # Remaining SMD parts, including the SOIC charger, fit in a 2 mm envelope.
+        for r in [j2_body] if ref == "J2" else rectangles:
+            h = height.get(ref, 2.0)
+            assert not overlaps(r, SPK) or h <= 3.7, f"{ref} exceeds 4.1 mm speaker gap minus 0.4 mm"
+            assert not overlaps(r, pcm) or h <= 3.3, f"{ref} exceeds lead-end clearance"
+            assert h <= 7.3, f"{ref} exceeds floor clearance"
+
+    OUT.write_text("\n".join(body) + "\n")
+    # Estimate free placement area on a 0.1 mm raster.
+    free = free_tall = 0
+    for ix in range(math.ceil((PCB_X1 - PCB_X0) * 10)):
+        for iy in range(round(PCB_HW * 20)):
+            x, y = PCB_X0 + (ix + 0.5) / 10, -PCB_HW + (iy + 0.5) / 10
+            if (x >= PCB_X1 or abs(y) > LEDGE_Y or any(inside(r, x, y) for r in blocked)
+                    or any(math.hypot(x - px, y - py) < POST_R for px, py in POSTS)):
                 continue
             free += 1
             free_tall += not inside(SPK, x, y)
-    for ref, r in boxes.items():
-        print(f"{ref:4s} courtyard CAD x {r[0]:7.2f}..{r[2]:7.2f}  y {r[1]:7.2f}..{r[3]:7.2f}")
-    print(f"board area            {board / 100:8.1f} mm2")
-    print(f"free for unplaced BOM {free / 100:8.1f} mm2 (of which {free_tall / 100:.1f} mm2 not over the speaker)")
+    board = ((PCB_X1 - PCB_X0) * 2 * PCB_HW
+             - (SLOT[2] - SLOT[0]) * (SLOT[3] - SLOT[1]) - len(POSTS) * math.pi * POST_R**2)
+    for ref, rectangles in boxes.items():
+        for r in rectangles:
+            print(f"{ref:4s} courtyard CAD x {r[0]:7.2f}..{r[2]:7.2f}  y {r[1]:7.2f}..{r[3]:7.2f}")
+    print(f"board area            {board:8.1f} mm2")
+    print(f"free placement area   {free / 100:8.1f} mm2 (of which {free_tall / 100:.1f} mm2 not over the speaker)")
     print("wrote", OUT.name)
 
 
