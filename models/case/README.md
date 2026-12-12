@@ -1,6 +1,8 @@
 # ARA — case (bottom shell + screen bezel + button caps) — v0
 
 **Status: geometry built and overlap-checked, not printed, not fit-tested.**
+**v0.1 (2026-12-12):** stand-ins follow the rev 1 routed board; mic chimney, battery and speaker
+ribs added. See **Rev 1 board update** — battery and panel are still nominal, not measured.
 Rectangular, 90.8 × 33.8 × 12.5 mm assembled, 35.8 mm across the button
 caps. Three printable parts (shell, bezel, one button cap printed four
 times) and 23 component ghosts in one SolidCraft design;
@@ -48,9 +50,9 @@ is then at the bottom.
 | z (mm)      | Layer                                                                                                                                                  |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 0 → 1.6     | back wall (`floor_t`), speaker grille; locally 0 → 3.0 under the two screws                                                                            |
-| 1.6 → 8.6   | battery (7.0); speaker (1.6 → 4.8) at the bottom end                                                                                                   |
+| 1.6 → 8.6   | battery (7.0); speaker (2.1 → 5.3, on a 0.5 gasket) at the bottom end                                                                                             |
 | 8.6 → 8.9   | gap battery → PCB (`batt_gap` 0.3)                                                                                                                     |
-| 8.9 → 9.9   | PCB (`pcb_t` 1.0), every component on its back-facing side; tallest: JST-PH header 3.4 → 8.9, switches 5.6 → 8.9, USB-C 5.7 → 8.9, module 5.8 → 8.9, inductor L1 5.9 → 8.9 |
+| 8.9 → 9.9   | PCB (`pcb_t` 1.0), every component on its back-facing side; tallest: JST-PH header 3.4 → 8.9, switches 5.6 → 8.9, USB-C 5.74 → 8.9, module 5.8 → 8.9, inductor L1 5.9 → 8.9 |
 | 9.9 → 10.3  | foam pad, compressed (`disp_gap` 0.4)                                                                                                                  |
 | 10.3 → 11.3 | display panel (1.0)                                                                                                                                    |
 | 11.3 → 12.5 | bezel (`bezel_t` 1.2), flush with the shell rim; its underside bears on the panel border (`top_gap` 0)                                                 |
@@ -93,19 +95,53 @@ At 6.0 that zone is full.
 | Battery                        | −13.2 → 16.8       | ±10.0               | on the floor; nothing can sit on the PCB above it                                                |
 | Battery lead end (`G_BattPCM`) | −15.2 → −13.2      | ±10.0               | allowance, z 1.6 → 5.6 only; see Blocking 1                                                      |
 | Speaker                        | −37.6 → −23.6      | ±10.0               | on the floor, 20 mm side along Y; grille 3 × 5 holes Ø1.5, pitch 3.0, centred under it           |
-| USB-C                          | −23.22 → −14.28    | −15.9 → −8.75       | right wall, under the PCB, z 5.7 → 8.9; mouth 1.0 mm behind the wall's outer face (`usb_recess`) |
+| USB-C                          | −23.22 → −14.28    | −15.9 → −8.55       | right wall, under the PCB, z 5.74 → 8.9; mouth 1.0 mm behind the wall's outer face (`usb_recess`) |
 | FPC slot in the PCB            | −39.6 → −36.9      | −6.8 → 7.2          | `fpc_slot` 2.7 × `fpc_slot_w` 14.0, centred on the tail                                          |
 | FPC connector                  | −31.7 → −26.1      | −7.35 → 7.75        | PCB back side, mouth toward the slot, 5.7 mm inboard of the panel end (`fpc_run`)                |
 | JST-PH header                  | −23.1 → −15.2      | 4.2 → 11.8          | mouth toward −Y                                                                                  |
-| Inductor L1 (`G_L1`)           | −36.55 → −32.55    | 9.1 → 13.1          | the one display-boost part taller than 1.35 mm                                                   |
+| Inductor L1 (`G_L1`)           | −37.08 → −33.08    | 9.42 → 13.42        | the one display-boost part taller than 1.35 mm                                                   |
 | Bezel posts / screws           | x = −39.9          | y = ±11.5           | Ø4.0 posts through Ø4.4 PCB holes                                                                |
 | Bezel hooks                    | at the +X end wall | 6 → 12 on each side | plastic only                                                                                     |
 | Buttons                        | centred at x = ±8  | both long walls     | openings 5.2 × 3.6 mm, z 5.4 → 9.0; behind the outer 1.0 mm of wall a 7.0 mm wide flange pocket  |
 | Switches                       | ±5.75 → ±10.25     | ±11.2 → ±14.59      | PCB back side, z 5.6 → 8.9 (`sw_h` 3.3), stem toward the wall; beside the battery, not above it  |
-| Mic port                       | x = −41.375        | y = 0               | Ø1.0 through the bezel, in the strip below the display                                           |
+| Mic port                       | x = −41.375        | y = 0               | Ø1.0 through the bezel and a Ø3.0 chimney down to 0.5 mm above the PCB (gasket)                 |
 
 **Battery access:** by full split — two screws out, shell off, unplug the
 JST-PH from the PCB's back side.
+
+## Rev 1 board update
+
+Stand-ins moved to the routed rev 1 board (`models/pcb/README.md`, *What moved*):
+
+| Ghost          | Part                              | New box (x, y, z mm)                              |
+| -------------- | --------------------------------- | ------------------------------------------------- |
+| `G_USB`        | SHOU HAN 16-pin, LCSC C2765186     | −23.22 → −14.28, −15.90 → −8.55, 5.74 → 8.90      |
+| `G_Mic`        | TDK T5838 (MK1, 270°)             | −42.70 → −40.05, −1.04 → 2.46, 7.92 → 8.90        |
+| `G_TP4056`     | U2, ESOP-8                        | −20.40 → −14.40, −5.67 → −0.77, 7.15 → 8.90       |
+| `G_MAX17048`   | U3, TDFN 2 × 2                    | −13.15 → −11.15, 10.80 → 12.80, 8.15 → 8.90       |
+| `G_MAX98357A`  | U4, TQFN 3 × 3                    | −32.40 → −29.40, −12.85 → −9.85, 8.15 → 8.90      |
+| `G_AP2112K`    | U5, SOT-23-5                      | 0.25 → 3.05, 10.43 → 13.33, 7.45 → 8.90           |
+| `G_L1`         | L1, 4 × 4                         | −37.08 → −33.08, 9.42 → 13.42, 5.90 → 8.90        |
+
+`usb_h` 3.2 → 3.16 and `usb_d` 7.15 → 7.35; the wall opening follows and keeps `usb_clr` 0.35
+(9.64 × 3.86 mm). The new small parts (1.8 V regulator, level shifter, crystal, passives) are
+≤ 2 mm tall and have no ghost.
+
+Added:
+
+- **Mic chimney** (`MicChimney`, `MicBore`): Ø3.0 (`mic_chim_d`) tube under the bezel at the mic
+  port, down to 0.5 mm (`mic_gasket`) above the PCB, Ø1.0 bore. A Ø3 × Ø1.2 ring of closed-cell
+  foam or silicone, compressed to 0.5, seals the port to the PCB sound hole. 1.48 mm to the FPC tail.
+- **Speaker gasket**: the speaker now sits on a 0.5 mm (`spk_gasket`) compressed ring around the
+  grille, z 2.1 → 5.3; 0.6 mm under L1.
+- **Locating ribs** on the floor, 0.8 thick × 1.5 tall (`rib_t`, `rib_h`), 0.3 from the part
+  (`rib_clr`): battery on both long sides and at the module end (lead end left open), speaker on
+  both long sides and at the JST end (0.3 under the JST body).
+
+Not done, waiting for measurements: battery swelling allowance (still 0.3 mm to the PCB, a foam pad
+needs the real pack thickness), panel outline for the FPC-A002 panel, antenna keep-out table and
+margins below (from v0; the moved ghosts changed some by < 1 mm). Known: 4 non-manifold edges where
+the screw counterbores are tangent to the screw pads (also in v0); slicers repair them.
 
 ## Display window
 
@@ -286,9 +322,9 @@ Volumes and boxes (`measure`):
 
 | Body          | Bounding box (mm)  | Volume measured | Faces      |
 | ------------- | ------------------ | --------------- | ---------- |
-| `BottomShell` | 90.8 × 33.8 × 12.5 | 10 790.41 mm³   | 106, closed |
+| `BottomShell` | 90.8 × 33.8 × 12.5 | 10 899.44 mm³   | 136, closed |
 | `ButtonCap1`  | 6.6 × 3.21 × 3.1   | 54.52 mm³       | 10, closed |
-| `Bezel`       | 88.55 × 31.5 × 9.4 | 2 115.05 mm³    | 56, closed |
+| `Bezel`       | 88.55 × 31.5 × 9.4 | 2 120.71 mm³    | 58, closed |
 | `G_PCB`       | 79.95 × 29.3 × 1.0 | 2 274.32 mm³    | 12, closed |
 | `G_SW1`       | 4.5 × 3.39 × 3.3   | 50.34 mm³       | 6, closed  |
 
