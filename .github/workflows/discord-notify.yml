@@ -1,4 +1,4 @@
-name: Notify Discord ARA
+name: Notify Discord Ara
 
 on:
   push:
