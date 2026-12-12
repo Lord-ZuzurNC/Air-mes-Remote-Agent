@@ -3,8 +3,7 @@
 **Does it fit? Yes, at nominal case dimensions.** All 72 schematic
 footprints fit on F.Cu in the existing 79.95 × 29.3 mm outline.
 Required added case length for placement is **0 mm**. The case still
-needs the component-envelope updates below. Physical assembly,
-routability and fabrication acceptance remain open.
+needs the component-envelope updates below. Physical assembly and fabrication acceptance remain open.
 
 ## Files and regeneration
 
@@ -12,7 +11,9 @@ routability and fabrication acceptance remain open.
 | --- | --- |
 | `kicad/ara.net` | KiCad schematic export and the source of refs, footprint IDs, values and pad nets |
 | `kicad/gen_floorplan.py` | Case datums, placements, checks and KiCad text generation |
-| `kicad/ara.kicad_pcb` | Placement-only board paired with `ara.kicad_sch` through `ara.kicad_pro` |
+| `kicad/ara.kicad_pcb` | Routed board paired with `ara.kicad_sch` through `ara.kicad_pro` |
+| `kicad/route.py` | KiCad-to-Specctra export, Freerouting and KiCad copper import |
+| `kicad/ara_copper.svg` | Combined four-layer copper plot with the In1.Cu plane filled |
 | `kicad/ara.kicad_pro`, `kicad/ara.kicad_dru` | KiCad project constraints and fab-specific DRC rules |
 | `kicad/ara_floorplan.svg` | Placement plot with copper pads, fabrication and courtyard outlines, case notes and board edges |
 | `kicad/drc_report.txt` | Full KiCad 10.0.6 DRC and schematic-parity report |
@@ -24,7 +25,12 @@ system footprints and project footprint table available.
 
 ```sh
 python3 gen_floorplan.py
-kicad-cli pcb drc --severity-all --schematic-parity --output drc_report.txt ara.kicad_pcb
+python3 route.py
+kicad-cli pcb drc --severity-all --schematic-parity --refill-zones \
+  --output drc_report.txt ara.kicad_pcb
+kicad-cli pcb export svg --mode-single --fit-page-to-board --exclude-drawing-sheet \
+  --check-zones --layers Edge.Cuts,F.Cu,In1.Cu,In2.Cu,B.Cu \
+  --output ara_copper.svg ara.kicad_pcb
 kicad-cli pcb export svg --mode-single --fit-page-to-board --exclude-drawing-sheet \
   --layers Edge.Cuts,F.Cu,F.Fab,F.CrtYd,Dwgs.User,Cmts.User --output ara_floorplan.svg ara.kicad_pcb
 ```
@@ -228,7 +234,7 @@ outside the antenna keep-out. Crystal-pad straight-line distances
 to their module pads are about 6.4 and 7.5 mm. U1's 3.3 V and EN pins
 lie farther down the antenna-side pad row. The same keep-out limits
 C14/C15 and the EN network to roughly 17–18 mm straight-line distance.
-The module-side bypass and RTC connections need review during routing.
+The module-side bypass and RTC routes need electrical review.
 
 The bare board area is **2,274.3 mm²**. The 0.1 mm raster has
 **181.0 mm²** of free placement area after the courtyards, rule areas,
@@ -301,19 +307,59 @@ group. C2 is across the JST plug corridor, about 11.3 mm from its
 J3 pad. These are geometry measurements. The routed loop area and
 switch-node waveform still need validation.
 
-## DRC and schematic parity
+## Routing
 
-KiCad 10.0.6, French CLI locale. From `drc_report.txt` verbatim
+`route.py` reads the generated KiCad board, exports Specctra geometry and
+nets, runs Freerouting 2.6.0 with Java 25, and imports the SES as KiCad
+tracks and vias. The DSN models the FPC slot, post openings and
+footprint drill obstacles. Its copper keep-outs include the antenna
+strips on all four layers. The two protected U7 data escapes give the
+translator a path off the narrow rail beside the slot. Protected USB
+routes join the reversible J1 contacts and keep the long run paired
+on In2.Cu at 0.30 mm centre spacing. Protected RTC routes keep the two
+crystal nets local, and the protected boost switch node stays on F.Cu.
+KiCad checks the imported copper against the original board rules.
+
+F.Cu, In2.Cu and B.Cu carry signals and power. In1.Cu is reserved for a
+solid GND zone. Freerouting connects GND as tracks too, so connectivity
+can be checked before filling. The plane ties into plated ground pads
+and ground vias after refill. KiCad 10.0.6 fills the zone in
+`pcb drc --refill-zones` and in the SVG export with `--check-zones`.
+The board source stores the editable zone outline. Add `--save-board`
+to a refill DRC run to persist the filled polygons.
+
+| Rule or net | Routing setting (mm) |
+| --- | ---: |
+| Signal track nominal / KiCad minimum | 0.16 / 0.09 |
+| VBAT and +3V3 nominal, sized for approximately 0.5 A peaks | 0.35 |
+| VBUS nominal, charger input | 0.22 |
+| +1V8 nominal, microphone and level translator | 0.20 |
+| EPD_SW, local F.Cu switch node | 0.26 |
+| DSN nominal clearance / copper-to-edge target | 0.105 / 0.205 |
+| Through via copper diameter / drill / radial annulus | 0.45 / 0.20 / 0.125 |
+
+Freerouting can neck down in tight areas. The importer enforces the
+project's 0.09 mm minimum and KiCad rechecks clearance. The selected
+via dimensions meet the JLCPCB multilayer capability minima above.
+The 0.20 mm drill requires the small-drill selection in the fab order.
+
+The board has **794 track segments** (472 on F.Cu, 236 on In2.Cu and
+86 on B.Cu) and **111 through vias**, including 5 GND vias. VBAT necks
+down to 0.2498 mm locally. The two crystal nets contain 10.83 mm and
+11.01 mm of trace respectively, including the load-cap branches. The
+EPD_SW branch tree totals 9.31 mm and uses no vias. The USB nets contain
+41.68 mm and 42.96 mm of trace, including the J1 contact branches.
+Those USB totals measure copper, and the branches must be accounted
+for when checking end-to-end skew.
+
+The filled and unfilled runs used `--severity-all --schematic-parity`.
+Both produced these report counts verbatim.
 
 ```
 ** Found 23 DRC violations **
-** Found 199 unconnected pads **
+** Found 0 unconnected pads **
 ** Found 0 Footprint errors **
 ```
-
-The 23 violations are **20 errors and 3 warnings**. The 199
-unconnected items are the unrouted connections. There are zero
-placement-induced DRC errors and zero schematic-parity findings.
 
 | Count | Check | Finding |
 | ---: | --- | --- |
@@ -323,12 +369,28 @@ placement-induced DRC errors and zero schematic-parity findings.
 | 2 | `silk_edge_clearance` | U1 library silkscreen extends past the antenna-end edge |
 | 1 | `silk_overlap` | D1 and R1 markings are close at the edge of the boost cluster |
 
+The report has zero track-width, copper-spacing and track-to-edge errors.
 All 20 errors are internal to the library land patterns. They are
 visible in the report and need footprint work or fab disposition before
 release. The U1 0.20 mm exposed-pad drills pass the selected capability
 limit. They require a small-drill selection in the fab order.
 
-## Open fit and routing questions
+Before release, review the following by hand.
+
+- **Crystal.** Check both RTC paths, local load-cap ground return,
+  parasitic capacitance and startup. Inspect the module bypass paths separately.
+- **Display boost.** Review the L1/Q1/D3/C3 switch-node copper and the
+  high-di/dt loop through R2 and C4. Check switch-node ringing and boost rail waveforms.
+- **USB.** Verify the J1 stubs, via launches, end-to-end skew and differential
+  impedance against the ordered stackup. Check the return path at both layer transitions.
+- **Antenna.** Compare all-layer copper and enclosure metal and battery
+  positions against Espressif's WROOM antenna guidance. Check RF performance in the case.
+- **Return paths and power.** Inspect the filled plane around the slot,
+  post openings and via antipads. Verify stitching near USB and other layer
+  changes. Check rail drop and temperature at the power neck-downs, especially
+  on the 0.5 oz inner layer and under concurrent radio and amplifier peaks.
+
+## Open fit and bench questions
 
 - The case battery and its lead-end allowance are nominal. Actual pack
   thickness, wrapper and protection board dimensions, JST lead bend,
@@ -340,4 +402,4 @@ limit. They require a small-drill selection in the fab order.
   have corner radii.
 - USB, both audio links, the U1 RTC crystal and bypass, power-latch
   behavior, charger heat, and the display boost network including its
-  25 V capacitor bias derating still need routing or bench validation.
+  25 V capacitor bias derating still need bench validation.
