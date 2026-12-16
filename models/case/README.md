@@ -50,11 +50,11 @@ is then at the bottom.
 | z (mm)      | Layer                                                                                                                                                  |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 0 → 1.6     | back wall (`floor_t`), speaker grille; locally 0 → 3.0 under the two screws                                                                            |
-| 1.6 → 8.6   | battery (7.0); speaker (2.1 → 5.3, on a 0.5 gasket) at the bottom end                                                                                             |
-| 8.6 → 8.9   | gap battery → PCB (`batt_gap` 0.3)                                                                                                                     |
+| 1.6 → 8.55  | battery (6.95); speaker (2.1 → 5.3, on a 0.5 gasket) at the bottom end                                                                                             |
+| 8.55 → 8.9  | gap battery → PCB (`batt_gap` 0.35)                                                                                                                    |
 | 8.9 → 9.9   | PCB (`pcb_t` 1.0), every component on its back-facing side; tallest: JST-PH header 3.4 → 8.9, switches 5.6 → 8.9, USB-C 5.74 → 8.9, module 5.8 → 8.9, inductor L1 5.9 → 8.9 |
-| 9.9 → 10.3  | foam pad, compressed (`disp_gap` 0.4)                                                                                                                  |
-| 10.3 → 11.3 | display panel (1.0)                                                                                                                                    |
+| 9.9 → 10.22 | foam pad, compressed (`disp_gap` 0.32)                                                                                                                 |
+| 10.22 → 11.3 | display panel (1.08)                                                                                                                                  |
 | 11.3 → 12.5 | bezel (`bezel_t` 1.2), flush with the shell rim; its underside bears on the panel border (`top_gap` 0)                                                 |
 
 The PCB rests on a 1.2 mm ledge (`ledge`) running along both long walls at
@@ -138,9 +138,26 @@ Added:
   (`rib_clr`): battery on both long sides and at the module end (lead end left open), speaker on
   both long sides and at the JST end (0.3 under the JST body).
 
-Not done, waiting for measurements: battery swelling allowance (still 0.3 mm to the PCB, a foam pad
-needs the real pack thickness), panel outline for the FPC-A002 panel, antenna keep-out table and
-margins below (from v0; the moved ghosts changed some by < 1 mm). Known: 4 non-manifold edges where
+**Measured parts (2026-12-16, caliper 0.01 mm):**
+
+| Part | Measured (mm) | Model |
+| ---- | ------------- | ----- |
+| Battery EEMB LP702030, 3.7 V 350 mAh, JST-PH 2-pin lead | 30.60 overall (kapton/PCM end included) × 19.46 × 6.95 | `batt_l` 30 + 2.0 lead-end allowance, `batt_w` 19.5, `batt_h` 6.95 |
+| Panel Good Display GDEY0213B74 (label "…B74-C2"), FPC-A002 tail | 59.22 × 29.21 × 1.08 | `disp_l` 59.2, `disp_w` 29.2, `disp_t` 1.08 |
+
+The panel is the one whose drawing the model already used, so window, active area and tail
+position stand. The tail's gold contacts are on the panel's front face; after the U-fold down
+through the slot and back under the board they face away from the PCB, which is what the
+top-contact FH12A wants. Pin 1 is on the +Y side, as modelled. Peel the red tab (protective film)
+before assembly.
+
+The stack keeps its height: the thicker panel takes 0.08 mm from the foam (`disp_gap` 0.40 →
+0.32) and the thinner battery gives it back (`batt_gap` 0.30 → 0.35). The battery ribs follow
+`batt_w`; side play is 0.32 mm per side.
+
+Still open: **swelling allowance**: 0.35 mm battery → PCB is about 5 % of the pack's thickness; a
+Li-Po can grow more over its life. Antenna keep-out table and margins below are from v0 (the moved
+ghosts changed some by < 1 mm). Known: 4 non-manifold edges where
 the screw counterbores are tangent to the screw pads (also in v0); slicers repair them.
 
 ## Display window
@@ -324,7 +341,7 @@ Volumes and boxes (`measure`):
 | ------------- | ------------------ | --------------- | ---------- |
 | `BottomShell` | 90.8 × 33.8 × 12.5 | 10 899.44 mm³   | 136, closed |
 | `ButtonCap1`  | 6.6 × 3.21 × 3.1   | 54.52 mm³       | 10, closed |
-| `Bezel`       | 88.55 × 31.5 × 9.4 | 2 120.71 mm³    | 58, closed |
+| `Bezel`       | 88.55 × 31.5 × 9.4 | 2 123.54 mm³    | 58, closed |
 | `G_PCB`       | 79.95 × 29.3 × 1.0 | 2 274.32 mm³    | 12, closed |
 | `G_SW1`       | 4.5 × 3.39 × 3.3   | 50.34 mm³       | 6, closed  |
 
