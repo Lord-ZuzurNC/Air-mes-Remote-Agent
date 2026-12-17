@@ -1,10 +1,18 @@
 # ARA — case (bottom shell + screen bezel + button caps) — v0
 
-**2026-12-17:** The stand-ins follow the ESP32-S3 rev 1 board. Update
-them after the [nRF52840 redraw](../../docs/DESIGN.md#mcu--nrf52840-decided-2026-12-17).
-The screw bosses still have Ø1.7 mm tapping pilots and need resizing for
-M2 brass heat-set inserts. Use M2 × 8 mm Phillips or Pozidriv screws,
-e.g. Multicomp Pro `MP007336`. Boss dimensions depend on the insert selected.
+**2026-12-18 (PCB rev 2, nRF52840):** `G_Module` and `G_Antenna` now stand in for the Raytac
+MDBT50Q-1MV2 (10.5 × 15.5 × 2.2 mm, centred at X 29.05, chip antenna X 33.05 → 36.8, flush with
+the PCB edge); parameters `nrf_cx`, `nrf_l`, `nrf_w`, `nrf_h`, `nrf_ant`. The old `mod_*`/`ant_*`
+parameters still set the PCB length, the battery position and the cavity length, so nothing else
+moved. Shell and bezel are unchanged (same volumes); `inspect.clearance` over the 29 bodies: no
+overlap. The other rev 2 changes are flat pads (SWD row, speaker pads) or 0402 parts with no stand-in.
+The rev 1 antenna overhung the PCB by 6 mm; rev 2 leaves 6.6 mm of empty cavity past the PCB edge.
+
+**Heat-set inserts: do not fit at the current posts.** An M2 insert needs a Ø3.2 hole in a boss of
+about Ø6. Around each post (X −39.9, Y ±11.5) the boss is pinched by the PCB ledge (Y 13.7), the
+speaker (X −37.6) and L1 on the board (X −37.08), which leaves 0.4–0.6 mm of wall. Until the posts
+move, the case keeps the Ø1.7 mm pilot that M2 × 8 mm machine screws (e.g. Multicomp Pro `MP007336`)
+tap into.
 
 **Status: geometry built and overlap-checked, not printed, not fit-tested.**
 **v0.1 (2026-12-12):** stand-ins follow the rev 1 routed board; mic chimney, battery and speaker
@@ -96,8 +104,8 @@ At 6.0 that zone is full.
 | Display outline                | −37.4 → 21.8       | ±14.6               | FPC end at −X (bottom)                                                                           |
 | Display active area            | −29.45 → 19.10     | ±11.85              | from the panel drawing, see **Display window**                                                   |
 | Bezel window                   | −29.95 → 19.60     | ±12.35              | active area + 0.5 margin                                                                         |
-| ESP32 module body              | 17.3 → 36.8        | ±9.0                | on the PCB back side                                                                             |
-| Antenna                        | 36.8 → 42.8        | ±9.0                | overhangs the PCB edge (PCB ends at 36.8)                                                        |
+| nRF52840 module body (rev 2)   | 21.3 → 33.05       | ±5.25               | on the PCB back side                                                                             |
+| Antenna (rev 2)                | 33.05 → 36.8       | ±5.25               | end of the module, flush with the PCB edge; copper-free on all layers                            |
 | Battery                        | −13.2 → 16.8       | ±10.0               | on the floor; nothing can sit on the PCB above it                                                |
 | Battery lead end (`G_BattPCM`) | −15.2 → −13.2      | ±10.0               | allowance, z 1.6 → 5.6 only; see Blocking 1                                                      |
 | Speaker                        | −37.6 → −23.6      | ±10.0               | on the floor, 20 mm side along Y; grille 3 × 5 holes Ø1.5, pitch 3.0, centred under it           |
@@ -395,8 +403,9 @@ position.
 
 ## Antenna keep-out
 
-The clearances below are from the ESP32-S3 case study. Check the
-redesigned board and case against Raytac and Nordic guidance.
+The clearances below are from the ESP32-S3 case study (antenna then at X 36.8 → 42.8). For rev 2
+the PCB README gives the plan-view distances from the Raytac keep-out; check against Raytac and
+Nordic guidance and range-test.
 
 Rule applied: no metal-bearing part of the device within 15 mm of the
 antenna volume (18 × 6 × 3.1 mm box), measured in 3D, in every direction —
