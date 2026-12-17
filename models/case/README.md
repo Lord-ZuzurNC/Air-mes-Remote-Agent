@@ -1,13 +1,19 @@
 # ARA — case (bottom shell + screen bezel + button caps) — v0
 
+**2026-12-17:** The stand-ins follow the ESP32-S3 rev 1 board. Update
+them after the [nRF52840 redraw](../../docs/DESIGN.md#mcu--nrf52840-decided-2026-12-17).
+The screw bosses still have Ø1.7 mm tapping pilots and need resizing for
+M2 brass heat-set inserts. Use M2 × 8 mm Phillips or Pozidriv screws,
+e.g. Multicomp Pro `MP007336`. Boss dimensions depend on the insert selected.
+
 **Status: geometry built and overlap-checked, not printed, not fit-tested.**
 **v0.1 (2026-12-12):** stand-ins follow the rev 1 routed board; mic chimney, battery and speaker
-ribs added. See **Rev 1 board update** — battery and panel are still nominal, not measured.
+ribs added. See **Rev 1 board update** for battery and panel measurements.
 Rectangular, 90.8 × 33.8 × 12.5 mm assembled, 35.8 mm across the button
 caps. Three printable parts (shell, bezel, one button cap printed four
 times) and 23 component ghosts in one SolidCraft design;
-`inspect.clearance` over all 29 bodies reports no overlap. Four items are
-blocking before a print is worth doing — see **Blocking**.
+`inspect.clearance` over all 29 bodies reports no overlap. See
+**Original blockers** for the issues identified before printing.
 
 ![iso view](ara_case_iso.png)
 
@@ -111,7 +117,7 @@ JST-PH from the PCB's back side.
 
 ## Rev 1 board update
 
-Stand-ins moved to the routed rev 1 board (`models/pcb/README.md`, *What moved*):
+Stand-ins moved to the [routed rev 1 board](../pcb/README.md#rev-1-placement-changes):
 
 | Ghost          | Part                              | New box (x, y, z mm)                              |
 | -------------- | --------------------------------- | ------------------------------------------------- |
@@ -318,7 +324,8 @@ ledges; the hooks and screws are what keep that stack shut.
 | Hook pockets ×2          | shell | 1.0 deep × 6.6 × 1.35, z 9.3 → 10.65; 1.0 mm of wall left outside                                                            |
 | Screws ×2 (`G_Screw1/2`) | ghost | **M2 × 8 pan head Phillips machine screw**, B&F `MPMS 002 0008 PH` (DigiKey H739-ND); head Ø3.85 × 1.52, shank drawn at Ø1.6 |
 
-Screw choice: M2 rather than M1.6 — neither LCSC nor DigiKey lists a
+**Original tapping-pilot design (superseded 2026-12-17).** The design
+used M2 rather than M1.6 because neither LCSC nor DigiKey listed a
 thread-forming screw for plastic in either size, and M2 × 0.4 machine
 screws are the stock item; the screw cuts its own thread in the printed
 Ø1.7 pilot. 8 mm rather than 5 mm (the other length DigiKey stocks; there
@@ -387,6 +394,9 @@ Caps and pockets (`check_parameters {btn_x: 10, cap_clr: 0.3, cap_proud:
 position.
 
 ## Antenna keep-out
+
+The clearances below are from the ESP32-S3 case study. Check the
+redesigned board and case against Raytac and Nordic guidance.
 
 Rule applied: no metal-bearing part of the device within 15 mm of the
 antenna volume (18 × 6 × 3.1 mm box), measured in 3D, in every direction —
@@ -480,7 +490,11 @@ button pocket (0.9 mm wide each side of the opening). At the four corners the
 cavity is square inside a 4 mm outer radius, so the wall thins to 1.17 mm
 and the bezel seat narrows to 0.17 mm there (computed, not measured).
 
-## Blocking
+## Original blockers
+
+The list below records the v0 issues. See **Rev 1 board update** for
+the measured battery and panel, and the rev 1 USB-C envelope. The boss
+resize and fit checks are pending.
 
 1. **Battery size is the nominal one.** The ghost is 30 × 20 × 7 mm from
    `docs/DESIGN.md`. EEMB's own product page and the retail listing both
@@ -554,9 +568,8 @@ and the bezel seat narrows to 0.17 mm there (computed, not measured).
 
 ## Recommended tests
 
-1. Calliper the real battery (length with its protection board, thickness)
-   and look at the panel's FPC contacts; set `batt_l`, `batt_h`, pick the
-   connector variant, re-run the clearance check.
+1. Re-run the clearance check with the nRF52840 board stand-ins, the
+   measured battery and display, and the resized bosses.
 2. Print shell, bezel and four caps in PETG; check bezel fit in the rabbet
    (0.15 mm/side), that the hooks engage and the case swings closed with
    the posts clearing the end wall, and that the PCB ledge prints clean
@@ -564,16 +577,15 @@ and the bezel seat narrows to 0.17 mm there (computed, not measured).
    that the pocket ceiling bridged without sagging onto it.
 3. With a populated board in: every button clicks, returns, and does not
    click when the case is squeezed across its width.
-4. Drive the two M2 × 8 screws into printed posts, several times; check
-   they hold and the posts do not split. Reprint the pilot at Ø1.6 or Ø1.8
-   if not.
+4. Fit the brass heat-set inserts in the resized bosses. Check that the
+   M2 × 8 mm screws seat and hold through repeated assembly.
 5. Dry-fit battery, speaker, the JST-PH plug with its leads, and a USB-C
    plug through the opening.
 6. Fold a real panel's tail through a 2.7 mm slot in a scrap board and
    check it reaches a connector 5.7 mm inboard without strain.
-7. RF: RSSI at a fixed distance with the display in place, then with the
-   module slid 5 and 10 mm toward the display, to decide whether
-   `ant_keepout` can come down; repeat with the +X end held in a fist.
+7. Check the Raytac module's antenna clearance in the redesigned case.
+   Measure RSSI at a fixed distance with the display in place, then
+   repeat with the +X end held in a fist.
 
 ---
 

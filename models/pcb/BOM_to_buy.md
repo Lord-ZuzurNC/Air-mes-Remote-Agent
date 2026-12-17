@@ -1,137 +1,125 @@
 # ARA — shopping list for one prototype unit
 
-**Status: every part in `docs/DESIGN.md` and in the floorplan has an order
-line. Order codes were read from the distributors' own pages on
-2026-11-21, except where a line says otherwise. Two lines need a
-decision or a check before ordering — see **Blocking**.**
+The phone app handles computation. The pendant streams voice audio over BLE, drives the e-paper display and runs the local menu and pet. Quantities are for one pendant or one shared bench setup. The electronics use the rev 1 schematic as their baseline. The Raytac module is the next MCU and the board redesign is pending.
 
-Quantities are what **one unit** uses. Where the distributor sells a
-minimum lot, that is in the last column; nothing here is padded for
-spares. Prices are the lowest break seen that day, in USD at LCSC and
-DigiKey, and are only there to size the order.
+PCB references and quantities follow [ara.kicad_sch](kicad/ara.kicad_sch) and [SCHEMATIC.md](SCHEMATIC.md). Distributor minimums can exceed the unit quantities. Use the specified manufacturer with each catalog code.
 
-Sourcing rule: LCSC first, DigiKey second, Amazon for the battery only.
-Two lines fall outside it because neither distributor carries the part:
-the display (Good Display's own shop) and the board itself (a PCB fab).
+## A. PCB electronics
 
-## A. LCSC — one order
+| Part | Manufacturer part number / specification | Qty | Distributor / code |
+| --- | --- | ---: | --- |
+| Target nRF52840 BLE module, chip antenna, about 10 × 15.5 × 2.2 mm (replaces U1) | Raytac `MDBT50Q-1MV2` | 1 | TME `MDBT50Q-1MV2` or SparkFun `WRL-21605` |
+| Li-ion charger, ESOP-8 (U2) | TPOWER `TP4056` | 1 | LCSC `C382139` |
+| Fuel gauge, TDFN-8 (U3) | Analog Devices / Maxim `MAX17048G+T10` | 1 | LCSC `C2682616` |
+| I²S speaker amplifier, TQFN-16 (U4) | Analog Devices / Maxim `MAX98357AETE+T` | 1 | LCSC `C910544` |
+| 3.3 V LDO, SOT-25 (U5) | Diodes Inc. `AP2112K-3.3TRG1` | 1 | LCSC `C51118` |
+| 1.8 V microphone LDO, SOT-25 (U6) | Diodes Inc. `AP2112K-1.8TRG1` | 1 | LCSC `C176944` |
+| Dual PDM level translator, UQFN-10 (U7) | TI `SN74AXC2T245RSWR` | 1 | LCSC `C1882550` |
+| USB-C 16-pin top-mount receptacle (J1) | SHOU HAN `TYPE-C 16PIN 2MD(073)` | 1 | LCSC `C2765186` |
+| JST-PH 2.0 mm side-entry battery header (J2) | JST `S2B-PH-SM4-TB(LF)(SN)` | 1 | LCSC `C295747` |
+| 24-pin 0.5 mm top-contact display FPC receptacle (J3) | Hirose `FH12A-24S-0.5SH(55)` | 1 | LCSC `C506794` |
+| Side-push SMT switches (SW1–SW4) | Alps Alpine `SKRTLAE010` | 4 | LCSC `C110293` |
+| 47 µH boost inductor, 4030 (L1) | CENKER `CKCS4030-47uH/M` | 1 | LCSC `C354593` |
+| N-channel MOSFETs, SC-70-3 (Q1–Q2) | Vishay `SI1308EDL-T1-GE3` | 2 | LCSC `C469327` |
+| 30 V / 0.5 A Schottky diodes, SOD-123 (D1–D5) | onsemi `MBR0530T1G` | 5 | LCSC `C82046` |
+| Bottom-port PDM MEMS microphone, LGA-7 (MK1) | TDK InvenSense `MMICT5838-00-012` | 1 | Mouser `410-MMICT5838-00-012` |
+| 32.768 kHz crystal, 3215, 7 pF CL (Y1) | Epson FC-135R `X1A0001410001` | 1 | LCSC `C94674` |
+| 10 pF C0G crystal load capacitors, 0402 (C16/C17) | FH `0402CG100J500NT` | 2 | LCSC `C1545` |
+| 1 MΩ 1% boost gate pull-down, 0402 (R1) | Vishay `CRCW04021M00FKED` | 1 | LCSC `C482082` |
+| 2.2 Ω 1% boost sense resistor, 0402 (R2) | Yageo `RC0402FR-072R2L` | 1 | LCSC `C327251` |
+| 5.1 kΩ 1% USB-C CC resistors, 0402 (R4/R5) | UNI-ROYAL `0402WGF5101TCE` | 2 | LCSC `C25905` |
+| 6.8 kΩ 1% charger PROG resistor, 0402 (R6) | UNI-ROYAL `0402WGF6801TCE` | 1 | LCSC `C25917` |
+| 4.7 kΩ 1% I²C pull-ups, 0402 (R7/R8) | UNI-ROYAL `0402WGF4701TCE` | 2 | LCSC `C25900` |
+| 100 kΩ 1% pull-downs, 0402 (R9–R11, R13/R14) | UNI-ROYAL `0402WGF1003TCE` | 5 | LCSC `C25741` |
+| 634 kΩ 1% amplifier mode resistor, 0402 (R12) | Yageo `AC0402FR-07634KL` | 1 | DigiKey `13-AC0402FR-07634KLCT-ND` |
+| 4.7 µF / 25 V X5R display capacitors, 0603 (C3/C4) | Samsung `CL10A475KA8NQNC` | 2 | LCSC `C69335` |
+| 1 µF / 25 V X5R display capacitors, 0603 (C2, C5–C7, C9–C12) | Samsung `CL10A105KA8NNNC` | 8 | LCSC `C5673` |
+| 10 µF / 10 V X5R rail capacitors, 0603 (C14, C18/C19, C24) | Samsung `CL10A106KP8NNNC` | 4 | LCSC `C19702` |
+| 100 nF X7R bypass capacitors, 0402 (C15, C20, C23, C25, C28/C29) | Samsung `CL05B104KO5NNNC` | 6 | LCSC `C1525` |
+| 1 µF / 25 V X5R LDO capacitors, 0402 (C21/C22, C26/C27) | Samsung `CL05A105KA5NQNC` | 4 | LCSC `C52923` |
 
-| #   | Ref                               | Part                                  | Manufacturer part number                  | Package                                                   | Qty | LCSC     | Price, lot                             |
-| --- | --------------------------------- | ------------------------------------- | ----------------------------------------- | --------------------------------------------------------- | --- | -------- | -------------------------------------- |
-| A1  | U1                                | MCU module                            | `ESP32-S3-WROOM-1-N16R8` (Espressif)      | module 18 × 25.5 mm, PCB antenna                          | 1   | C2913202 | $5.31 — **0 in stock**, see Blocking 1 |
-| A2  | U2                                | Li-ion charger                        | `TP4056` (TPOWER)                         | ESOP-8                                                    | 1   | C382139  | $0.12, lot of 5                        |
-| A3  | U3                                | Fuel gauge                            | `MAX17048G+T10` (Analog Devices / Maxim)  | TDFN-8, 2 × 2 mm                                          | 1   | C2682616 | $1.96                                  |
-| A4  | U4                                | I2S amplifier                         | `MAX98357AETE+T` (Analog Devices / Maxim) | TQFN-16, 3 × 3 mm                                         | 1   | C910544  | $1.26                                  |
-| A5  | U5                                | 3.3 V regulator                       | `AP2112K-3.3TRG1` (Diodes Inc.)           | SOT-25 (SOT-23-5)                                         | 1   | C51118   | $0.17, lot of 5                        |
-| A6  | J1                                | USB-C receptacle, 6-pin               | `TYPE-C 6P(073)` (SHOU HAN)               | SMT, on-board, 4 shell legs                               | 1   | C668623  | $0.04, lot of 10                       |
-| A7  | J2                                | Battery header                        | `S2B-PH-SM4-TB(LF)(SN)` (JST)             | PH 2.0 mm, 2-pin, side entry, SMT                         | 1   | C295747  | $0.21, lot of 5                        |
-| A8  | J3                                | Display FPC connector, top contact    | `FH12A-24S-0.5SH(55)` (Hirose)            | 24-pin, 0.5 mm, horizontal SMT, 2.0 mm high               | 1   | C506794  | $0.83                                  |
-| A9  | J3                                | Display FPC connector, bottom contact | `FH12-24S-0.5SH(55)` (Hirose)             | same footprint as A8                                      | 1   | C202112  | $0.52                                  |
-| A10 | SW1–SW4                           | Side-push tactile switch              | `SKRTLAE010` (Alps Alpine)                | 4.5 × 3.4 × 3.3 mm SMT                                    | 4   | C110293  | $0.15, lot of 5                        |
-| A11 | L1                                | Boost inductor 47 µH                  | `CKCS4030-47uH/M` (CENKER)                | 4.0 × 4.0 × 3.0 mm; Isat 0.95 A, Irms 0.72 A, DCR 0.445 Ω | 1   | C354593  | $0.05, lot of 10                       |
-| A12 | Q1                                | Boost MOSFET, N-channel               | `SI1308EDL-T1-GE3` (Vishay)               | SC-70-3 (SOT-323)                                         | 1   | C469327  | $0.26, lot of 5                        |
-| A13 | D1–D3                             | Schottky 30 V / 0.5 A                 | `MBR0530T1G` (onsemi)                     | SOD-123                                                   | 3   | C82046   | $0.06, lot of 10                       |
-| A14 | R1                                | Resistor 1 MΩ 1 %                     | `0603WAF1004T5E` (UNI-ROYAL)              | 0603                                                      | 1   | C22935   | lot of 100                             |
-| A15 | R2                                | Resistor 2.2 Ω 1 %                    | `RC0603FR-072R2L` (Yageo)                 | 0603                                                      | 1   | C112307  | lot of 100                             |
-| A16 | C3, C4                            | Capacitor 4.7 µF / 25 V X5R           | `CL10A475KA8NQNC` (Samsung)               | 0603                                                      | 2   | C69335   | $0.04, lot of 10                       |
-| A17 | C2, C5, C6, C7, C9, C10, C11, C12 | Capacitor 1 µF / 25 V X5R             | `CL10A105KA8NNNC` (Samsung)               | 0603                                                      | 8   | C5673    | $0.03, lot of 50                       |
+**Raytac sourcing, 2026-12-17.** TME and SparkFun list stock, with SparkFun at $8.95. The project sourcing snapshot lists LCSC `C5118826` at zero stock ($17.83) and Mouser out of stock with a February 2027 restock estimate. LCSC `C5119772` is the Raytac `MDBT50Q-P1MV2` PCB-antenna variant, also zero stock ($7.52 in the snapshot). The supplier for the selected chip-antenna module is open. [TME](https://www.tme.eu/en/details/mdbt50q-1mv2/iot-wifi-bluetooth-modules/raytac/) · [SparkFun](https://www.sparkfun.com/nordic-nrf52840-ble-module-mdbt50q-1mv2.html) · [LCSC Raytac listings](https://www.lcsc.com/brand/560-12577.html)
 
-A8 and A9 are one position on the board: buy both, fit the one that
-matches the panel (`models/pcb/README.md`, Blocking 3).
+The redesign must confirm the low-frequency clock source and load capacitors, MCU rail decoupling (C14/C15), USB wiring and SWD pad layout. R12 remains a required 0402 part. DigiKey lists an in-stock cut-tape source for the Yageo part. [DigiKey R12](https://www.digikey.com/en/products/detail/yageo/AC0402FR-07634KL/5895462)
 
-## B. DigiKey — one order
+### ESP32-only, drop when the schematic is redone for the nRF52840
 
-| #   | Ref | Part                                                              | Manufacturer part number                     | Package                                  | Qty | DigiKey        | Price, lot                                   |
-| --- | --- | ----------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------- | --- | -------------- | -------------------------------------------- |
-| B1  | MK1 | I2S MEMS microphone                                               | `ICS-43434` (TDK InvenSense)                 | LGA-6, 3.5 × 2.65 × 0.98 mm, bottom port | 1   | 1428-1066-1-ND | $3.92 — marked **obsolete**, 52 007 in stock |
-| B2  | —   | Speaker 20 × 14 mm, 4 Ω, 1 W                                      | `CDS-20144` (Same Sky, formerly CUI Devices) | oval frame, 3.2 mm, solder pads          | 1   | 102-3542-ND    | $4.88                                        |
-| B3  | —   | Case screw, M2 × 0.4 × 8 mm, pan head Phillips, zinc-plated steel | `MPMS 002 0008 PH` (B&F Fastener Supply)     | head Ø3.85 × 1.52 mm                     | 2   | H739-ND        | lowest break seen is 100 pieces              |
+The following rows document the existing rev 1 circuit.
 
-## C. Support passives — LCSC, same order as A
+| Part | Manufacturer part number / specification | Qty | Distributor / code |
+| --- | --- | ---: | --- |
+| Legacy MCU module (U1, obsolete for the nRF52840 build) | Espressif `ESP32-S3-WROOM-1-N16R8` | 1 on rev 1 / 0 on nRF52840 | Mouser `356-ESP32S3WRM1N16R8` |
+| 10 kΩ 1% EN pull-up, 0402 (R3) | UNI-ROYAL `0402WGF1002TCE` | 1 on rev 1 / 0 on nRF52840 | LCSC `C25744` |
+| 1 µF / 25 V X5R EN delay capacitor, 0402 (C13) | Samsung `CL05A105KA5NQNC` | 1 on rev 1 / 0 on nRF52840 | LCSC `C52923` |
 
-Not in `docs/DESIGN.md` and not placed on the floorplan. These are what
-the ICs' typical application circuits need; **values are provisional
-until there is a schematic** (`models/pcb/README.md`, Blocking 1). All
-0603, all with order codes read from LCSC.
+TP3–TP7 are bare EN, BOOT, UART TX, UART RX and ground programming pads on rev 1. Replace the interface with the nRF52840 SWD connection. Rev 1 uses the internal GPIO0 strapping pull-up and has no separate strapping resistor to buy.
 
-| #   | For                                                                    | Part              | Manufacturer part number     | Qty | LCSC   | Lot                        |
-| --- | ---------------------------------------------------------------------- | ----------------- | ---------------------------- | --- | ------ | -------------------------- |
-| C1  | J1 CC1, CC2 pull-downs (without them a USB-C source supplies no power) | 5.1 kΩ 1 %        | `0603WAF5101T5E` (UNI-ROYAL) | 2   | C23186 | 100                        |
-| C2  | U2 PROG: 1200 / 6800 ≈ 0.18 A, half the cell's capacity per hour       | 6.8 kΩ 1 %        | `0603WAF6801T5E` (UNI-ROYAL) | 1   | C23212 | 100                        |
-| C3  | U1 EN pull-up                                                          | 10 kΩ 1 %         | `0603WAF1002T5E` (UNI-ROYAL) | 1   | C25804 | 100                        |
-| C4  | U3 I2C pull-ups                                                        | 4.7 kΩ 1 %        | `0603WAF4701T5E` (UNI-ROYAL) | 2   | C23162 | 100                        |
-| C5  | U4 SD_MODE pull-up (channel select)                                    | 100 kΩ 1 %        | `0603WAF1003T5E` (UNI-ROYAL) | 1   | C25803 | 100                        |
-| C6  | U2 input and battery side, U1 supply, U4 supply                        | 10 µF / 10 V X5R  | `CL10A106KP8NNNC` (Samsung)  | 4   | C19702 | 20                         |
-| C7  | U1, U3, U4, MK1 decoupling                                             | 100 nF / 50 V X7R | `CL10B104KB8NNNC` (Samsung)  | 4   | C1591  | 100                        |
-| C8  | U5 input and output, U1 EN delay                                       | 1 µF / 25 V X5R   | `CL10A105KA8NNNC` (Samsung)  | 3   | C5673  | covered by A17's lot of 50 |
+## B. Fabrication and mechanical
 
-## D. Elsewhere
+| Part | Manufacturer part number / specification | Qty | Distributor / code |
+| --- | --- | ---: | --- |
+| Bare 2.13-inch 250 × 122 SSD1680 e-paper panel | Good Display `GDEY0213B74` | 1 | Good Display shop / AliExpress Good Display Official Store, code not checked |
+| Protected 3.7 V 350 mAh Li-Po battery | EEMB `LP702030` | 1 | Amazon.fr `B095W1XHVY` |
+| 20 × 14 mm, 4 Ω, 1 W speaker | Same Sky `CDS-20144` (solder pads) or `CDS-20144-L100` (wire leads) | 1 | DigiKey `102-3542-ND` (pad version) or Farnell `4814237` (wired version) |
+| Speaker leads to TP1/TP2, 28–30 AWG, about 15 mm each after trimming | Generic hookup wire or factory leads on `CDS-20144-L100` | 2 | Electronics supplier, code not checked, or supplied with Farnell `4814237` |
+| M2 × 0.4 × 8 mm machine screws, pan or cheese head Ø ≤ 3.9 mm, Phillips or Pozidriv | B&F `MPMS 002 0008 PH` or Multicomp Pro `MP007336` | 2 | DigiKey `H739-ND` or Farnell `3755262` |
+| M2 × 0.4 brass heat-set threaded inserts for PETG | Insert model/outer dimensions to be selected | 2 | 3D-print hardware supplier, code not checked |
+| Display backing foam pad, about 59 × 29 mm for a 0.32 mm compressed gap | Material and free thickness to be selected | 1 | Foam supplier, code not checked |
+| Microphone acoustic gasket | Geometry and material to be selected | 1 | Gasket supplier or cut from sheet, code not checked |
+| Speaker gasket | Geometry and material to be selected | 1 | Gasket supplier or cut from sheet, code not checked |
+| PETG filament for bottom shell and bezel | Generic PETG, `ara_bottom_shell.stl` and `ara_bezel.stl` | 1 print set, about 17 g before waste | Filament supplier, code not checked |
+| Four-layer bare PCB | ARA nRF52840 fabrication files pending | 1 | Prototype PCB fab, job code not checked |
+| SMT paste stencil | ARA nRF52840 paste layers pending | 1 | PCB fab or stencil service, job code not checked |
 
-| #   | Part                                                                                                                        | Reference                                                                     | Qty             | Where                                                                                                                                                                    |
-| --- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| D1  | E-paper panel 2.13", 250 × 122, SSD1680, 24-pin FPC — the bare panel, not the `-FT11` touch/front-light HAT and not `-FL01` | `GDEY0213B74` (Good Display)                                                  | 1               | Good Display's shop, linked from its product page: buy-lcd.com. Not at LCSC; DigiKey not checked. Price not read (shop page not reachable); about $5 in a search result. |
-| D2  | Li-Po cell 3.7 V 350 mAh, 7 × 20 × 30 mm nominal, with protection, JST-PH 2.0 mm plug                                       | `LP702030` (EEMB)                                                             | 1               | Amazon.fr, ASIN B095W1XHVY, about €10.99. Listing seen in a search result only; see Blocking 2.                                                                          |
-| D3  | Bare PCB, 4 layers, 1.0 mm, 79.95 × 29.3 mm, one internal slot 2.7 × 14 mm, two Ø4.4 holes                                  | `models/pcb/kicad/ara.kicad_pcb` — **not routed, do not order yet** | 1 (fabs sell 5) | any prototype fab                                                                                                                                                        |
-| D4  | Bottom shell, PETG, 13.9 g                                                                                                  | `models/case/ara_bottom_shell.stl`                                            | 1               | printed                                                                                                                                                                  |
-| D5  | Bezel, PETG, 2.7 g                                                                                                          | `models/case/ara_bezel.stl`                                                   | 1               | printed                                                                                                                                                                  |
+Release the PCB and stencil together after the nRF52840 schematic and layout are complete. The case bosses still have a Ø1.7 mm tapping pilot and must be resized for the selected heat-set inserts. The boss resize is pending. Check battery plug fit and polarity against J2 (pad 1 positive, pad 2 ground), and verify the panel's controller, FPC contact side and folded pin order before assembly.
 
-## Not on the list because it is not specified yet
+Print the bottom shell and bezel from [models/case](../case/README.md). The repository also provides a button-cap STL for four separate caps if using that case detail. See the [case design in DESIGN.md](../../docs/DESIGN.md) for the M2 screw specification.
 
-- **Foam pad** between PCB and panel: 0.4 mm compressed, about 59 × 29 mm;
-  material and free thickness not chosen (`models/case/README.md`).
-- **Speaker leads**: two wires about 15 mm, from the speaker's solder pads
-  to TP1/TP2. Any 28–30 AWG wire.
-- **Mic gasket**, **speaker gasket**: not designed.
+## Tools & consumables
 
-## Blocking
+The listed models are examples. Match the SWD cable or pogo adapter to the pad layout in the new board.
 
-1. **The module is out of stock at both distributors** (LCSC C2913202:
-   0; DigiKey 5407-ESP32-S3-WROOM-1-N16R8CT-ND: 0, 650 on back order,
-   8 weeks quoted, $6.76). Mouser had it in stock on 2026-11-21
-   (356-ESP32S3WRM1N16R8). `-N16R8` is the reference, not a requirement:
-   any `ESP32-S3-WROOM-1` with 4 MB of flash or more, PSRAM or not, fits
-   the same pads and the firmware (`docs/DESIGN.md`, *MCU*). Not `-1U`:
-   that one has no PCB antenna and a different outline.
-2. **Battery: measure before plugging.** The Amazon page itself could not
-   be opened; its search result gives 7.3 × 20.5 × 32 mm, "with JST
-   connector" and built-in protection, and EEMB's own page gives the same
-   20.5 × 32.0 × 7.3 mm for the cell. No EEMB document giving the plug
-   type or the wire order was found. Not confirmed: that the plug is
-   JST-PH 2.0 mm, and which wire is positive — the listing itself warns
-   the pinout is not universal. The board's J2 polarity is not confirmed
-   either. Check both with a multimeter; swap the crimps in the plug if
-   they disagree.
+| Category | Tool / consumable | Reference | Qty | Distributor / code |
+| --- | --- | --- | ---: | --- |
+| Soldering | Temperature-controlled soldering iron | Bakon `BK605D` | 1 | LCSC `C48951506` |
+| Soldering | Hot-air rework station | Bakon `BK858S` | 1 | LCSC `C42433896` |
+| Soldering | No-clean liquid rosin flux | BEEYUIHF `#923`, 30 mL | 1 bottle | Amazon.fr, code not checked |
+| Soldering | Lead-free solder paste, Sn42Bi58, 138 °C | BEEYUIHF, 20 g, MPN not shown | 1 container | Amazon.fr, code not checked |
+| Soldering | Lead-free 0.6 mm flux-core solder wire | Sn99.3Cu0.7, MPN not shown | 1 spool | Amazon.fr, code not checked |
+| Soldering | Desoldering braid | 1.0–3.5 mm widths, MPN not shown | 1 set | Amazon.fr, code not checked |
+| Soldering | Tip-cleaning kit | Brass wool, holder and sponge, MPN not shown | 1 kit | Amazon.fr, code not checked |
+| Soldering | SMD soldering practice board and components (optional) | Generic SMT/SMD practice kit | 1 kit | Electronics supplier or AliExpress, code not checked |
+| Soldering | Solder-fume extractor | Model to be selected | 1 | Bench-tool supplier, code not checked |
+| Measuring | Digital multimeter | ANENG `681` | 1 | Amazon.fr, code not checked |
+| Measuring | 150 mm digital caliper | Kynup 150 mm, MPN not shown | 1 | Amazon.fr, code not checked |
+| Ease of life | PCB holder | Goobay `51220` | 1 | Amazon.fr, code not checked |
+| Ease of life | Benchtop 10× magnifier lamp on stand | ARTDOT 10×, MPN not shown | 1 | Amazon.fr, code not checked |
+| Ease of life | Round-tip ESD tweezers | TOPLIA `PT04-008` | 1 | LCSC, code not checked |
+| Ease of life | Straight ultra-fine ESD tweezers | TOPLIA `PT04-007` | 1 | LCSC, code not checked |
+| Ease of life | 99.9% isopropyl alcohol | EQM `ECO-301` | 1 bottle | Amazon.fr, code not checked |
+| Ease of life | High-temperature polyimide tape (Kapton-type) | Gebildet assorted widths, MPN not shown | 1 roll or set | Amazon.fr, code not checked |
+| Ease of life | Cutting pliers | HOUSERAN 3-piece set, MPN not shown | 1 set | Amazon.fr, code not checked |
+| Ease of life | ESD work mat and wrist strap | Groundable kit, model to be selected | 1 kit | Bench-tool supplier, code not checked |
+| Ease of life | Heat-resistant silicone work mat | Model to be selected | 1 | Bench-tool supplier, code not checked |
+| Programming | SWD debug probe and target leads for first flash of the blank module | Raspberry Pi Pico running debugprobe firmware or SEGGER J-Link EDU Mini | 1 setup | Raspberry Pi reseller or SEGGER distributor, code not checked |
+| Programming | USB-C data cable for the pendant | USB-C data-capable cable, model to be selected | 1 | Cable supplier, code not checked |
+| Printing/assembly | M2 heat-set insert tip for soldering iron | Model to match selected inserts and iron | 1 | 3D-print hardware supplier, code not checked |
+| Printing/assembly | Screwdriver matching the screws | PH0 (Phillips) or PZ0 (Pozidriv), model to be selected | 1 | Hand-tool supplier, code not checked |
+| Printing/assembly | PETG-capable 3D printer access | Printer or print service to be selected | 1 print job | Makerspace or print service, code not checked |
 
 ## Codes not to order
 
-Three LCSC codes look right and are not; the tables above have the right
-ones.
-
-| Part            | Not this                         | This                      | Why                                                                                                                                      |
-| --------------- | -------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| AP2112K-3.3TRG1 | C23380830                        | C51118                    | the first is a TECH PUBLIC part sold under the same number; the second is Diodes Inc.                                                    |
-| Si1308EDL       | C7603347                         | C469327                   | same: TECH PUBLIC versus Vishay                                                                                                          |
-| USB-C           | C2858274, `TYPE-C 6P CB1.6(073)` | C668623, `TYPE-C 6P(073)` | different part on purpose: the `CB1.6` is sunk 1.6 mm into the board and does not fit under the panel (`models/case/README.md`, *USB-C*) |
-
-The Sunlord SWPA4030S470MT, the obvious 47 µH / 4030 part, is not
-orderable at LCSC; the Cenker part in A11 is, and KiCad's library has its
-footprint. DigiKey equivalent if needed: Eaton `SDCL1V4030-470M-R`,
-283-SDCL1V4030-470M-RCT-ND (4 × 4 × 3 mm, Isat 0.95 A).
-
-DigiKey codes for the lines bought at LCSC, should a line be unavailable:
-MAX17048G+T10 `MAX17048G+T10CT-ND`, MAX98357AETE+T `MAX98357AETE+TCT-ND`,
-SKRTLAE010 `4809-SKRTLAE010CT-ND`, S2B-PH-SM4-TB `455-S2B-PH-SM4-TBCT-ND`,
-FH12A-24S-0.5SH(55) `HFK124CT-ND`, FH12-24S-0.5SH(55) `HFJ124CT-ND`.
+| Part | Avoid | Use for this build | Reason |
+| --- | --- | --- | --- |
+| 3.3 V LDO | LCSC `C23380830` | LCSC `C51118` | TECH PUBLIC uses the same MPN as the specified Diodes Inc. part. |
+| Si1308EDL | LCSC `C7603347` | LCSC `C469327` | TECH PUBLIC uses the same MPN as the specified Vishay part. |
+| USB-C receptacle | LCSC `C668623`, `C2858274` | LCSC `C2765186` | Both older codes have six pins. The rev 1 board uses the 16-pin top-mount footprint. |
+| J3 display FPC | LCSC `C202112` | LCSC `C506794` | The old option has bottom contacts. Rev 1 uses top contacts. |
+| Raytac module | LCSC `C5119772` | Raytac `MDBT50Q-1MV2` | The `P1MV2` suffix identifies the PCB-antenna variant. |
+| R12, 634 kΩ 0402 | LCSC `C227175` while unavailable | DigiKey `13-AC0402FR-07634KLCT-ND` | Same Yageo MPN. The LCSC code was out of stock at the rev 1 check. |
 
 ## How the codes were checked
 
-- LCSC: the product-detail data behind each `lcsc.com/product-detail`
-  page (code, manufacturer, part number, package, stock, minimum lot).
-  C469327, C51118, C354593 and C112307 were read a second time the same
-  day and matched. The UNI-ROYAL 2.2 Ω (C22939) is at zero stock at LCSC,
-  hence the Yageo part for R2.
-- DigiKey: the product pages, through a page-reading tool rather than as
-  raw pages. H739-ND was matched to `MPMS 002 0008 PH` from DigiKey
-  listings in a search result; its head size is the one DigiKey gives for
-  the 5 mm screw of the same series (H738-ND).
-- Not checked at all: prices and stock after 2026-11-21.
+- The retained LCSC board codes come from the distributor product-detail checks recorded on 2026-11-21 and the manufacturer, package and part-number checks in the [rev 1 BOM delta](SCHEMATIC.md#bom-delta) dated 2026-12-11.
+- The LCSC check requests `curl -s -A "Mozilla/5.0" "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode=CXXXX"`. Compare `brandNameEn`, the MPN and package against the specified part. The endpoint failed DNS resolution in this session. The Raytac codes and Bakon tools could be cross-checked against the distributor's public listings. The TOPLIA catalog codes could not be verified. [LCSC Raytac listings](https://www.lcsc.com/brand/560-12577.html) · [BK605D](https://www.lcsc.com/product-detail/C48951506.html) · [BK858S](https://www.lcsc.com/product-detail/C42433896.html)
+- DigiKey's product page confirms the R12 cut-tape code and specifications. The B&F screw code is carried over from [DESIGN.md](../../docs/DESIGN.md). The Farnell speaker code matches its `CDS-20144-L100` product listing and the manufacturer's data sheet specifies 30 AWG wire. [DigiKey R12](https://www.digikey.com/en/products/detail/yageo/AC0402FR-07634KL/5895462) · [Farnell speaker](https://de.farnell.com/same-sky/cds-20144-l100/lautsprecher-4ohm-92db-1w-480hz/dp/4814237) · [Same Sky data sheet](https://www.sameskydevices.com/product/resource/cds-20144-l100.pdf#page=2)

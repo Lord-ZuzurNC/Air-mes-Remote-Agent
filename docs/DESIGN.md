@@ -25,8 +25,7 @@ Source of truth for this project. The general registry (`projets.md`, skill
   exempt the app from battery optimisation (and/or keep a persistent
   notification), same as other BLE/fitness apps do. Accepted risk: without
   that exemption the OS can kill the service.
-- **Board rework decisions (Lord, 2026-12-11)**, to apply in the schematic
-  and the next layout; the component table below is not yet updated:
+- **Rev 1 board rework decisions (Lord, 2026-12-11):**
   - **Microphone: TDK `T5838`** (PDM, bottom port, 3.5 × 2.65 mm, in
     production) replaces the `ICS-43434` (end of life). Read on the
     ESP32-S3's I2S0 in PDM mode; the amplifier moves to I2S1. DigiKey
@@ -79,7 +78,7 @@ error instead of streaming.
 
 **PHY:** 2M requested, 1M accepted. The budget below is made on 1M.
 
-**Link budget — numbers, not measured on this hardware:**
+**Link budget — arithmetic and historical ESP32-S3 benchmarks:**
 
 | Quantity                                                                    | Value                 | Source                                                                                         |
 | --------------------------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------- |
@@ -93,10 +92,13 @@ error instead of streaming.
 
 The stream uses 8.6 % of what Espressif measured between two ESP32-S3 and
 50 % of the one-packet-per-event floor. Raw PCM would use 34 % of the
-measured figure and does not fit under the floor. **Not measured: the
-throughput between this module and an Android phone.** Android grants
-11.25–15 ms under `CONNECTION_PRIORITY_HIGH` and decides itself how many
-packets fit in an event; no published ESP32-S3 ↔ Android figure was found.
+measured figure and does not fit under the floor. The ESP32-S3 estimate
+used Android's 11.25–15 ms interval under `CONNECTION_PRIORITY_HIGH`.
+The phone decides how many packets fit in an event. Throughput to an
+Android phone was unmeasured, and no published figure was found.
+
+**2026-12-17:** nRF52840 throughput figures are to be sourced and the
+BLE audio link measured with the Raytac module and an Android phone.
 
 **Latency:** a frame is 30 ms of audio and waits at most one connection
 interval (15 ms): the phone is under 50 ms behind the microphone, so when
@@ -111,12 +113,16 @@ reconnections reuse stored keys instead of re-authenticating.
 ## Form factor & standby display — decided
 
 **Superseded (2026-11-21): shape is rectangular, not round.** Reason:
-the ESP32-S3's antenna keep-out (15 mm, see MCU section) is directional,
+the ESP32-S3's antenna keep-out (15 mm for rev 1) is directional,
 not radial — a round shell has to inflate its whole diameter to satisfy
 a clearance that only matters in one direction, a rectangle only needs to
 grow on the side that needs it. Carry modes below are unchanged by this.
 Geometry reset to zero in `models/case/README.md` — no numbers from the
 round study (v0.4–v0.8, Ø58 × 12.7 mm) carry over.
+
+**2026-12-17:** check the new board and enclosure against Raytac and
+Nordic antenna guidance for the chip-antenna module, then range-test in
+the case.
 
 ~~**Device: round, bare, no fixed wearing mechanism** (2026-11-09).~~ Lord will
 showcase two carry modes — pocket (fob chain) and necklace — but the
@@ -179,13 +185,20 @@ part, not embeddable on a custom PCB via FPC/ZIF. Corrected to the bare
   rather than an analog/digital clock trying to look round inside a
   square window. Detail to flesh out in the software/UX topic.
 
-## MCU — decided
+## MCU — ESP32-S3 decision (superseded)
+
+**Superseded 2026-12-17** by the [nRF52840 decision](#mcu--nrf52840-decided-2026-12-17).
+The following records the ESP32-S3 choice used in rev 1.
 
 **ESP32-S3-WROOM-1-N16R8** (16 MB quad-SPI flash + 8 MB octal-SPI PSRAM;
 18 × 25.5 × 3.1 mm, PCB antenna). Per Espressif's module datasheet: 33
 usable GPIO on this variant (IO35, IO36, IO37 are taken by the octal
 PSRAM; the floorplan uses none of them) and −40 to 65 °C ambient (85 °C
 only with PSRAM ECC enabled, which costs 1/16 of the PSRAM).
+
+**Rev 1 sourcing snapshot (2026-11-21):** LCSC C2913202 and DigiKey
+5407-ESP32-S3-WROOM-1-N16R8CT-ND were at zero stock. Mouser
+356-ESP32S3WRM1N16R8 listed stock.
 
 **It is larger than the firmware needs.** With no speech model on the
 device, the load is the BLE stack, two audio buffers, the display driver,
@@ -215,10 +228,32 @@ table 5-10 note). What it gives: a whole reply can be buffered on the
 device (60 s of ADPCM is 480 kB), and OTA slots are never tight. The
 firmware must not depend on PSRAM, so that a build on an N4/N8 works.
 
+## MCU — nRF52840 decided (2026-12-17)
+
+**Nordic nRF52840**, in the Raytac `MDBT50Q-1MV2` module with chip
+antenna and integrated 32 MHz crystal, about 10 × 15.5 × 2.2 mm.
+Speech recognition and synthesis run on the phone. The pendant streams
+audio both ways over BLE, drives the e-paper and runs a menu and a small
+virtual pet (Tamagotchi / Flipper Zero style). The ESP32-S3's CPU and
+PSRAM are no longer needed. The nRF52840 module is smaller, and the
+switch is expected to cut BLE streaming current severalfold. Streaming
+current figures are to be sourced and measured on the redesigned board.
+The nRF52840's hardware PDM input keeps the rev 1 TDK T5838 microphone.
+
+Firmware moves from ESP-IDF to Zephyr / nRF Connect SDK. A blank module
+needs a one-time SWD flash using a Raspberry Pi Pico running debugprobe
+firmware or a SEGGER J-Link EDU Mini. Later firmware updates stay over
+BLE. The KiCad schematic and four-layer autorouted PCB are still rev 1
+(ESP32-S3) and need a redraw. The case stand-ins still follow rev 1.
+
+In the 2026-12-17 sourcing snapshot, LCSC and Mouser were out of stock,
+with Mouser estimating a February 2027 restock. TME and SparkFun listed
+stock. See the [parts and tools reference](../models/pcb/BOM_to_buy.md).
+
 ## Audio — decided, one reserve
 
-**Microphone: single digital MEMS mic (I2S), 16 kHz mono.** Not analog
-electret (noisier, needs an ADC + gain stage). Not a mic array: one
+**Microphone: single digital MEMS mic (PDM as of 2026-12-11), 16 kHz
+mono.** Not analog electret (noisier, needs an ADC + gain stage). Not a mic array: one
 microphone at push-to-talk distance, and the recogniser on the phone
 takes 16 kHz mono.
 
@@ -226,7 +261,7 @@ takes 16 kHz mono.
 piezo buzzer.** A piezo can beep but can't carry intelligible speech.
 
 **Final picks (2026-11-11):**
-- **Microphone:** `ICS-43434` (TDK InvenSense, I2S MEMS) — replaces the
+- **Microphone (superseded 2026-12-11 by the T5838):** `ICS-43434` (TDK InvenSense, I2S MEMS) — replaces the
   originally-named INMP441, which DigiKey confirms is obsolete; this is
   their own listed replacement. 3.50×2.65×0.98 mm SMD package. At 16 kHz
   it runs in its low-power mode (6.25–18.75 kHz, 230 µA).
@@ -238,16 +273,20 @@ piezo buzzer.** A piezo can beep but can't carry intelligible speech.
 
 ## Audio pipeline — decided (2026-11-24)
 
+The pipeline below records the initial I2S mic decision. Rev 1 switched
+the mic to PDM on 2026-12-11. The nRF52840 keeps PDM capture and I2S
+playback, with the same 16 kHz audio format.
+
 ```
 Talk held:   mic → I2S 16 kHz/16 bit → IMA ADPCM → BLE notify → phone: STT → text → Hermes
 Reply:       Hermes → text → phone: TTS → 16 kHz → IMA ADPCM → BLE write → decode → I2S → amp → speaker
 ```
 
 **One format in both directions: 16 kHz, mono, 16 bit, IMA ADPCM at
-4 bit/sample = 64 kbit/s.** 16 kHz both ways because the microphone and
-the amplifier share one I2S clock pair on the board, and because it is
-the recogniser's native rate. The synthesiser produces 24 kHz; the phone
-resamples before sending.
+4 bit/sample = 64 kbit/s.** 16 kHz is the recogniser's native rate.
+The original design also shared one I2S clock pair between the mic and
+amplifier. The synthesiser produces 24 kHz, which the phone resamples
+before sending.
 
 **Frame:** 244 B = 4 B header (sequence number, ADPCM predictor and step
 index, so every frame decodes on its own and a lost frame costs 30 ms,
@@ -395,8 +434,9 @@ endpoint.
 Multi-licence, same pattern as Wizards Towers/turbofat:
 - **ARA firmware (device): not chosen.** Nothing in the firmware forces a
   licence any more: it contains no speech engine and no model weights,
-  only Lord's own code on ESP-IDF (Apache-2.0). The GPL-3.0 constraint
-  that came with Oído is gone with Oído.
+  only Lord's own code on ESP-IDF (Apache-2.0) at the time of this
+  decision. The GPL-3.0 constraint that came with Oído is gone with Oído.
+  **2026-12-17:** firmware moves to Zephyr / nRF Connect SDK.
 - **Companion app (Android): MIT.** It links Whistle/`cactus`
   (Apache-2.0) and Babylon.cpp (MIT), both compatible with MIT; their
   notices and those of the model files they load go in a `NOTICE` file,
@@ -475,9 +515,15 @@ the screen must both be user-replaceable without soldering.
 - **Enclosure consequence — decided (2026-11-21): full split.** The
   bezel carries the screen and the PCB, the bottom shell is the lid with
   the battery and speaker in it; two screws out and both are reachable.
-- **PCB split:** one soldered-once core board (ESP32-S3 module with its
-  integrated BLE, USB-C, speaker, mic) + two connector-based swappable
-  parts (screen, battery). Nothing else is meant to be field-replaceable.
+- **PCB split:** one soldered-once core board (BLE module, USB-C, speaker,
+  mic) + two connector-based swappable parts (screen, battery). The
+  2026-12-17 redraw keeps this split with the Raytac nRF52840 module.
+  Nothing else is meant to be field-replaceable.
+- **Case fasteners (2026-12-17):** M2 brass heat-set inserts with
+  M2 × 8 mm Phillips or Pozidriv screws, e.g. Multicomp Pro `MP007336`.
+  This supersedes tapping the printed posts directly (2026-11-21). The
+  current bosses have Ø1.7 mm tapping pilots and need resizing for the
+  selected insert.
 - **Wireless charging: optional module, plastic shells only (confirmed).**
   A Qi receiver coil + IC needs a metal-free charging face, for the same
   reason the BLE antenna needs a metal-free window — incompatible with
@@ -486,6 +532,11 @@ the screen must both be user-replaceable without soldering.
   shell; Qi is an add-on for whoever wants it on a plastic build.
 
 ## Power budget — estimated, not measured (2026-11-24)
+
+**Historical ESP32-S3 estimate**, using the earlier ICS-43434 mic.
+nRF52840 power figures are to be sourced, then current and battery life
+re-estimated and verified on the redesigned board with the T5838.
+Rev 1 added the 32.768 kHz crystal discussed below on 2026-12-11.
 
 Battery current equals 3.3 V rail current: the regulator is linear. The
 amplifier is on the battery directly. Capacity taken at the nominal
@@ -544,22 +595,23 @@ in the floorplan's net table) brings Espressif's figure from 3.3 mA to
 0.23 mA; connected-idle would become about 0.45 mA, about 32 days. Not on
 the BOM. To decide with the schematic.
 
-## Components — final BOM, fixed (2026-11-11)
+## Components — design references (updated 2026-12-17)
 
-Every part below is a confirmed, sourceable reference, not a placeholder —
-the next 3D modeling pass models the enclosure around these real
-footprints instead of guessed boxes.
+ARA is a free DIY build. The [build checklist](build_tracklist_template.md)
+is for builders. The [parts and tools reference](../models/pcb/BOM_to_buy.md)
+has the current purchase list and redesign notes. The table below retains
+design and sourcing details from earlier revisions.
 
 | Part                    | Ref                                                                                    | Footprint                                                                      | Notes                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ----------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MCU module              | `ESP32-S3-WROOM-1-N16R8`                                                               | 18 × 25.5 × 3.1 mm                                                             | PCB antenna variant (not `-1U`). More flash and PSRAM than the firmware needs; any `ESP32-S3-WROOM-1` with 4 MB or more fits the same pads (see *MCU*). LCSC C2913202 / DigiKey 5407-ESP32-S3-WROOM-1-N16R8CT-ND — both at zero stock on 2026-11-21; Mouser 356-ESP32S3WRM1N16R8 in stock that day.                                                                                                                                                                                                                                                                                                   |
+| MCU module | Raytac `MDBT50Q-1MV2` (Nordic nRF52840) | About 10 × 15.5 × 2.2 mm | Chip antenna, integrated 32 MHz crystal. Schematic and PCB redraw pending. See the [2026-12-17 decision](#mcu--nrf52840-decided-2026-12-17). |
 | Display                 | `GDEY0213B74` (Good Display)                                                           | outline 59.2×29.2×1.0 mm, active 48.55×23.7 mm                                 | Rectangular, 250×122, SSD1680Z, 4 grayscale, SPI, 24-pin FPC. No touch/front-light. Bought from Good Display's own shop (buy-lcd.com); not at LCSC. From its drawing: active area 2.70 mm from the top (non-FPC) end and 7.95 mm from the FPC end, centred across; tail 12.5 mm wide, 14.3 mm long, 0.3 mm thick.                                                                                                               |
-| Microphone              | `ICS-43434` (TDK InvenSense)                                                           | 3.50×2.65×0.98 mm                                                              | I2S MEMS. DigiKey 1428-1066-1-ND. DigiKey now marks it obsolete too (2026-11-21), with 52 007 in stock: buy the prototype's from that stock; a successor is an open point for any later batch.                                                                                                                                                                                                                                  |
+| Microphone | TDK InvenSense `T5838` (`MMICT5838-00-012`) | LGA-7, 3.5 × 2.65 mm, bottom port | PDM MEMS, fitted in the rev 1 design and retained in the redesign. |
 | Speaker                 | `CDS-20144` (Same Sky/CUI)                                                             | oval 20×14×3.2 mm                                                              | 1 W, 4 Ω, solder pads. Driver lives in the back cavity; front face carries only a small acoustic port (bug found/fixed 2026-11-11, previous round-pocket placeholder overflowed the shell wall). DigiKey 102-3542-ND.                                                                                                                                                                                                           |
-| Battery                 | `LP702030` / EEMB 350 mAh                                                              | 30 × 20 × 7 mm nominal, JST-PH (2.0 mm)                                        | 3.7 V Li-Po. Amazon (10.99€, ASIN B095W1XHVY). The listing reportedly gives 7.3 × 20.5 × 32 mm overall — to measure; the case reserves 2 mm at the lead end. Est. life: ~4 d connected-idle, ~3.7 d at 1-2 uses/h, ~6.5 h of non-stop exchanges — from the *Power budget* section, not measured.                                                                                                                                |
+| Battery | EEMB `LP702030`, 350 mAh | 30.6 × 19.46 × 6.95 mm measured, JST-PH (2.0 mm) | 3.7 V Li-Po. See the [case measurements](../models/case/README.md#rev-1-board-update). Battery-life estimates above are for the ESP32-S3 design. |
 | Charge IC               | `TP4056`                                                                               | SOIC-8                                                                         | LCSC C382139 (0.11€/unit at qty 5).                                                                                                                                                                                                                                                                                                                                                                                             |
 | Fuel gauge              | `MAX17048G+T10`                                                                        | TDFN-8, 2 × 2 mm                                                               | LCSC C2682616 / DigiKey MAX17048G+T10CT-ND.                                                                                                                                                                                                                                                                                                                                                                                     |
-| USB-C receptacle        | `SHOU HAN TYPE-C 6P(073)`, LCSC C668623                                                | 8.94×3.2 mm shell, 6.8 mm deep (7.15 overall), 6-pin (VBUS×2, GND×2, CC1, CC2) | Charge-only, no D+/D- (decided 2026-11-11) — firmware OTA is BLE, so the port never needs data lines. Rated 5V/3A. **Changed (2026-11-21) from `TYPE-C 6P CB1.6(073)`, C2858274:** that one is the sunk-board version of the same shell, 1.6 mm into a board cut-out; on the 1.0 mm board it comes out 0.6 mm on the display side, where there is 0.4 mm. The plain `(073)` sits on the board. On the device's right long wall. |
+| USB-C receptacle | SHOU HAN `TYPE-C 16PIN 2MD(073)`, LCSC C2765186 | 16-pin top mount, 8.94 × 3.16 × 7.35 mm nominal envelope | Rev 1 replaced the 6-pin charge-only C668623. Confirm USB wiring in the nRF52840 redraw. |
 | Buttons                 | `Alps SKRTLAE010`                                                                      | 4.5 × 3.4 × 3.3 mm                                                             | Side-push tactile switch, ×4, confirmed (2026-11-21). **Corrected (2026-11-22): 3.3 mm above the board, not 1.65** — Alps' product page and dimension drawing; stem Ø2.0, axis 1.7 mm above the board. Case length and height unchanged; button openings 5.2 × 3.6 mm. LCSC C110293 / DigiKey 4809-SKRTLAE010CT-ND.                                                                                                                                                                                                                                                                                                                              |
 | Audio amplifier         | `MAX98357AETE+T` (Analog/Maxim), 16-TQFN                                               | 3 × 3 × 0.75 mm                                                                | I2S Class-D, no MCLK needed. 0.93 W into 4Ω at 3.7 V (battery voltage) — covers the `CDS-20144`'s 1 W/4Ω spec. **Confirmed by Lord (2026-11-21).** LCSC C910544 / DigiKey MAX98357AETE+TCT-ND.                                                                                                                                                                                                                                  |
 | 3.3 V regulator         | `AP2112K-3.3TRG1`                                                                      | SOT-23-5                                                                       | LDO, 600 mA, 250 mV dropout at full load — holds regulation through the Li-Po's discharge curve, unlike AMS1117. **Confirmed by Lord (2026-11-21).** LCSC C51118 (Diodes Inc.; C23380830 is another maker's part under the same number) / DigiKey (AP2112K-3.3TRG1DITR-ND).                                                                                                                                                     |
@@ -571,15 +623,15 @@ footprints instead of guessed boxes.
 | — boost/supply caps ×10 | `C3`, `C4`: 4.7µF/25V; `C2`, `C5`, `C6`, `C7`, `C9`, `C10`, `C11`, `C12`: 1µF/25V each | 0603                                                                           | Ceramic, 25V rating per the reference circuit. **Corrected (2026-11-21): ten, not seven** — `C2` (VSH2), `C4` (input, at L1) and `C11` (VGL) are in the datasheet's drawing too; it has no C1 or C8. Samsung `CL10A475KA8NQNC` (LCSC C69335), `CL10A105KA8NNNC` (LCSC C5673).                                                                                                                                                   |
 | Display FPC connector   | Hirose `FH12A-24S-0.5SH(55)` (top contact) or `FH12-24S-0.5SH(55)` (bottom contact)    | 24-pin, 0.5 mm pitch, 2.0 mm high                                              | Same footprint for both. Which one depends on the face of the panel's tail that carries the contacts, which the panel specification does not state: buy both, decide on the real panel. LCSC C506794 / C202112.                                                                                                                                                                                                                 |
 | Battery header          | JST `S2B-PH-SM4-TB(LF)(SN)`                                                            | PH 2.0 mm, 2-pin, side entry, SMT                                              | The board side of the JST-PH decision above. LCSC C295747.                                                                                                                                                                                                                                                                                                                                                                      |
-| Case screws ×2          | B&F `MPMS 002 0008 PH` — M2 × 0.4 × 8 mm pan head Phillips machine screw               | head Ø3.85 × 1.52 mm                                                           | Decided (2026-11-21). M2 over M1.6, machine screw over thread-forming: neither LCSC nor DigiKey lists a thread-forming screw for plastic in these sizes; the screw cuts its thread in a printed Ø1.7 pilot. 8 mm for 6.7 mm of engagement in the bezel post. DigiKey H739-ND.                                                                                                                                                   |
-| Custom PCB              | —                                                                                      | 1.0 mm, 2 layers, 79.95 × 29.3 mm                                              | Rectangular with one slot for the display FPC and two holes for the bezel posts. Floorplan only so far: `models/pcb/README.md`.                                                                                                                                                                                                                                                                                                 |
+| Case screws ×2 | M2 × 0.4 × 8 mm Phillips or Pozidriv, e.g. Multicomp Pro `MP007336` | Head Ø ≤ 3.9 mm | Use with M2 brass heat-set inserts (2026-12-17). The original Ø1.7 mm tapping pilot and B&F `MPMS 002 0008 PH` screw are recorded in the [case README](../models/case/README.md#assembly-and-retention). |
+| Custom PCB | Rev 1 (ESP32-S3), four-layer autorouted board | 1.0 mm, 79.95 × 29.3 mm for rev 1 | Panel FPC slot and two holes for the bezel posts. nRF52840 layout pending. See the [PCB README](../models/pcb/README.md). |
 
-**Suppliers, consolidated on purpose:** LCSC first (everything it stocks
-from the original maker) + DigiKey (mic, speaker, screws) as the two main
-hubs; Amazon only for the battery (neither LCSC nor DigiKey/Mouser had a
-matching cell shippable to France at this capacity/connector); the display
-from Good Display's own shop. The order-ready list, one unit, with every
-code: `models/pcb/BOM_to_buy.md`. It also lists about twenty support
-passives (USB-C CC resistors, charge-current resistor, decoupling,
-pull-ups) that are not in the table above and wait for the schematic.
+**Original sourcing plan (2026-11):** LCSC first (everything it stocked
+from the original maker), DigiKey for the mic, speaker and screws,
+Amazon for the battery, and Good Display's own shop for the panel.
 
+**Earlier USB-C choices (2026-11):** the 6-pin charge-only connector
+was originally the sunk-board `TYPE-C 6P CB1.6(073)` (C2858274).
+On 2026-11-21 it changed to the top-mount `TYPE-C 6P(073)` (C668623)
+because the sunk version protruded 0.6 mm past the 1.0 mm board into a
+0.4 mm display gap. Rev 1 switched to the 16-pin connector on 2026-12-11.

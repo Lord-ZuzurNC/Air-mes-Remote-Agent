@@ -1,5 +1,10 @@
 # ARA — schematic rev 1
 
+**2026-12-17:** This is the ESP32-S3 rev 1 schematic record. The
+[nRF52840 decision](../../docs/DESIGN.md#mcu--nrf52840-decided-2026-12-17)
+supersedes rev 1, and the schematic and PCB redraw is pending. The new
+board needs SWD access for the first flash. See the [parts and tools reference](BOM_to_buy.md).
+
 Single sheet in `kicad/ara.kicad_sch`. Open `kicad/ara.kicad_pro` to
 load the project symbol and footprint tables. The `ara.net` export
 drives the rev 1 placement in `kicad/ara.kicad_pcb`. See the
@@ -226,14 +231,14 @@ ERC has one warning. KiCad types the MAX98357A exposed pad U4.17 as
 GND. Analog Devices' pin description explicitly calls for grounding
 the exposed pad for heat dissipation.
 
-## Unverified
+## Rev 1 bench checks
 
 - R12 (634 kΩ 0402) has no in-stock LCSC code yet.
 - J2 cable fit and battery polarity. The board assignment is pin 1
   positive and pin 2 ground.
-- Actual panel marked FPC-A002 20.04.08. Its controller, contact
-  orientation in the folded assembly, pad order and mechanics still
-  need checking against the GDEY0213B74 reference.
+- The [2026-12-16 case measurements](../case/README.md#rev-1-board-update)
+  identify the panel as GDEY0213B74 and confirm the front-face FPC contacts.
+  Verify the folded pin order and display operation at assembly.
 - J1 fit on the eventual PCB and in the enclosure, including shell
   stake reach. USB signal integrity and inrush are unmeasured.
 - Microphone footprint fit and acoustic seal. Check pin-1 orientation,
@@ -246,5 +251,5 @@ the exposed pad for heat dissipation.
 - Charger current, thermal behavior, cell charge-rate limit, and
   termination under load. Boost capacitor DC-bias margin, R2 pulse
   dissipation, display rail voltages and speaker power are unmeasured.
-- Battery life has no new measurement. The extra 1.8 V rail and the
-  enabled latch both add current to the existing power estimate.
+- Rev 1 battery life was unmeasured. Its extra 1.8 V rail and enabled
+  latch add current to the historical ESP32-S3 power estimate.

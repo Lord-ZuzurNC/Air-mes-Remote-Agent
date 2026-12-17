@@ -1,5 +1,11 @@
 # ARA PCB placement, schematic rev 1
 
+**2026-12-17:** This is the ESP32-S3 rev 1 schematic and four-layer
+autorouted PCB record. The [nRF52840 decision](../../docs/DESIGN.md#mcu--nrf52840-decided-2026-12-17)
+supersedes rev 1. The schematic and layout redraw is pending. Check the
+new antenna keep-out against Raytac and Nordic guidance before laying out
+the new board.
+
 **Does it fit? Yes, at nominal case dimensions.** All 72 schematic
 footprints fit on F.Cu in the existing 79.95 × 29.3 mm outline.
 Required added case length for placement is **0 mm**. The case still
@@ -187,7 +193,10 @@ KiCad counter-clockwise. Footprint IDs are in `ara.net`.
 | C11 | 1u / 25V | -22.7 | -4.16 | 180° |
 | C12 | 1u / 25V | -25.72 | -12.68 | 180° |
 
-### What moved and what the case must follow
+### Rev 1 placement changes
+
+The [case stand-ins](../case/README.md#rev-1-board-update) now follow
+these rev 1 placements. Update them again after the nRF52840 layout.
 
 - **J1** uses the GCT USB4105-xx-A land pattern assigned by the schematic
   for the SHOU HAN TYPE-C 16PIN 2MD(073). Its origin moves inward
@@ -375,7 +384,7 @@ visible in the report and need footprint work or fab disposition before
 release. The U1 0.20 mm exposed-pad drills pass the selected capability
 limit. They require a small-drill selection in the fab order.
 
-Before release, review the following by hand.
+The rev 1 review list below records the checks identified for this layout.
 
 - **Crystal.** Check both RTC paths, local load-cap ground return,
   parasitic capacitance and startup. Inspect the module bypass paths separately.
@@ -390,11 +399,10 @@ Before release, review the following by hand.
   changes. Check rail drop and temperature at the power neck-downs, especially
   on the 0.5 oz inner layer and under concurrent radio and amplifier peaks.
 
-## Open fit and bench questions
+## Rev 1 fit and bench questions
 
-- The case battery and its lead-end allowance are nominal. Actual pack
-  thickness, wrapper and protection board dimensions, JST lead bend,
-  cable polarity and plug access remain unverified. The PCB-to-display
+- The battery and panel dimensions were [measured on 2026-12-16](../case/README.md#rev-1-board-update).
+  Check JST lead bend, cable polarity and plug access. The PCB-to-display
   gap depends on PCB and foam compression tolerances and on the USB stakes.
 - The minimum nominal D1-to-ledge gap is 0.02 mm. Check the enclosure
   tolerance there, along with J1's inward shell depth and plug seating,
