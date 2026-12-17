@@ -59,7 +59,7 @@ def local_ic(name, ref, fp, source, left, right):
     pins = []
     for side, entries in ((-1, left), (1, right)):
         for i, (number, signal, kind) in enumerate(entries):
-            y = half - 1.27 - 2.54 * i
+            y = (max(len(left), len(right)) - 1 - 2 * i) * 1.27
             pins.append(
                 f'(pin {kind} line (at {side * 12.7:g} {y:g} {0 if side < 0 else 180})'
                 f' (length 2.54) (name "{signal}" (effects (font (size 1 1))))'
@@ -97,7 +97,8 @@ C0603 = "Capacitor_SMD:C_0603_1608Metric"
 TP = "TestPoint:TestPoint_Pad_1.5x1.5mm"
 DIODE = "Diode_SMD:D_SOD-123"
 MOSFET = "Package_TO_SOT_SMD:SOT-323_SC-70"
-SWITCH = "Button_Switch_SMD:SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010"
+SWITCH = "ara:SKRTLAE010"
+USB_FP = "ara:TYPE-C_16PIN_2MD_073"
 GAUGE_FP = "Package_DFN_QFN:TDFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.2mm"
 MIC_FP = "ara:TDK_T5838_LGA-7_3.5x2.65mm"
 
@@ -125,34 +126,46 @@ SHIFT = local_ic("SN74AXC2T245", "U", SHIFT_FP,
                  [(6, "VCCB", "power_in"), (5, "B1", "output"), (4, "B2", "input"),
                   (2, "~{OE}", "input"), (3, "GND", "power_in")])
 
-# Espressif WROOM-1 datasheet, Pin Definitions. KiCad names USB and UART pins
-# by peripheral; all ordinary IO pad numbers are resolved from the library.
-GPIO = [
-    (0, "BOOT"), (1, "CHRG"), (2, "STDBY"), (4, "MIC_CLK"), (5, "MIC_DATA"),
-    (6, "AMP_BCLK"), (7, "AMP_LRCLK"), (8, "AMP_DIN"), (9, "EPD_BUSY"),
-    (10, "EPD_CS"), (11, "EPD_MOSI"), (12, "EPD_SCK"), (13, "EPD_DC"),
-    (14, "EPD_RST"), (15, "XTAL_32K_P"), (16, "XTAL_32K_N"), (17, "AMP_EN"),
-    (18, "PWR_HOLD"), (19, "USB_D-"), (20, "USB_D+"), (21, "PWR_BTN_SENSE"),
-    (38, "GAUGE_SDA"), (39, "GAUGE_SCL"), (40, "GAUGE_ALRT"), (41, "BTN_TALK"),
-    (42, "BTN_STOP"), (43, "UART0_TX"), (44, "UART0_RX"), (47, "BTN_MENU"),
-]
-MCU = "RF_Module:ESP32-S3-WROOM-1"
-PIN_NAMES = {name: n for _, _, _, _, name, n in PIN.findall(library_symbol(MCU))}
-PERIPHERAL_PINS = {19: "USB_D-", 20: "USB_D+", 43: "TXD0", 44: "RXD0"}
-assert len({gpio for gpio, _ in GPIO}) == len(GPIO)
-assert len({net for _, net in GPIO}) == len(GPIO)
-assert {gpio for gpio, _ in GPIO if gpio in {0, 3, 35, 36, 37, 45, 46}} == {0}
-assert (0, "BOOT") in GPIO
-MCU_NETS = {PIN_NAMES[PERIPHERAL_PINS.get(gpio, f"IO{gpio}")]: net for gpio, net in GPIO}
-MCU_NETS.update({"1": GND, "2": V33, "3": "MCU_EN", "40": GND, "41": GND})
+# Raytac MDBT50Q-1MV2 vK, §2.5. Numbers are module lands, not SoC balls.
+RAYTAC = ("https://cdn.sparkfun.com/assets/4/7/4/3/8/"
+          "_nRF52840__MDBT50Q-1MV2___MDBT50Q-P1MV2_Ver.K_spec.pdf")
+MCU_FP = "RF_Module:Raytac_MDBT50Q"
+MODULE_PINS = (
+    "GND GND P1.10 P1.11 P1.12 P1.13 P1.14 P1.15 P0.03 P0.29 P0.02 P0.31 P0.28 P0.30 "
+    "GND P0.27 XL1 XL2 P0.26 P0.04 P0.05 P0.06 P0.07 P0.08 P1.08 P1.09 P0.11 VDD P0.12 "
+    "VDDH DCCH VBUS GND D- D+ P0.14 P0.13 P0.16 P0.15 P0.18/nRESET P0.17 P0.19 P0.21 "
+    "P0.20 P0.23 P0.22 P1.00 P0.24 P0.25 P1.02 SWDIO NFC1 SWDCLK NFC2 GND "
+    "P1.04 P1.06 P1.07 P1.05 P1.03 P1.01"
+).split()
+MCU_NETS = {
+    1: GND, 2: GND, 15: GND, 33: GND, 55: GND, 28: V33, 30: V33, 32: VBUS,
+    17: "XTAL_32K_P", 18: "XTAL_32K_N", 34: "USB_D-", 35: "USB_D+",
+    40: "nRESET", 51: "SWDIO", 53: "SWDCLK",
+    16: "MIC_CLK", 19: "MIC_DATA", 20: "MIC_THSEL", 21: "MIC_WAKE",
+    22: "AMP_BCLK", 23: "AMP_LRCLK", 24: "AMP_DIN", 25: "AMP_EN",
+    26: "EPD_SCK", 27: "EPD_MOSI", 29: "EPD_CS", 36: "EPD_DC",
+    37: "EPD_RST", 38: "EPD_BUSY", 39: "GAUGE_SCL", 41: "GAUGE_SDA",
+    42: "PWR_HOLD", 43: "PWR_BTN_SENSE", 44: "CHRG", 46: "STDBY",
+    47: "BTN_TALK", 48: "BTN_STOP", 49: "BTN_MENU", 50: "GAUGE_ALRT",
+}
+power = {"GND", "VDD", "VDDH", "VBUS"}
+pins = [(i, name, "power_in" if name in power else
+         "bidirectional" if name.startswith(("P", "D", "SWD")) and name != "DCCH" else "passive")
+        for i, name in enumerate(MODULE_PINS, 1)]
+MCU = local_ic("MDBT50Q-1MV2", "U", MCU_FP, RAYTAC, pins[:31], pins[31:])
+HAND_FIT = {"U1", "MK1", "J2"}
+RESISTORS = {"1M": "C26083", "2R2": "C327251", "5.1k 1%": "C25905", "6.8k 1%": "C25917",
+             "4.7k": "C25900", "100k": "C25741", "634k 1%": "C270588", "27R": "C25100"}
+CAPACITORS = {(C0402, "100n X7R"): "C1525", (C0402, "1u / 25V"): "C52923",
+              (C0402, "9.1p C0G"): "C64366"}
 
 # Locations are in schematic millimetres. Each block occupies its own region.
 def resistor(n, val, xy, a, b):
-    add(f"R{n}", "Device:R", val, R0402, xy, {1: a, 2: b})
+    add(f"R{n}", "Device:R", val, R0402, xy, {1: a, 2: b}, RESISTORS[val])
 
 
 def cap(n, val, xy, a, b=GND, fp=C0402, code=""):
-    add(f"C{n}", "Device:C", val, fp, xy, {1: a, 2: b}, code)
+    add(f"C{n}", "Device:C", val, fp, xy, {1: a, 2: b}, code or CAPACITORS[fp, val])
 
 
 def diode(n, xy, anode, cathode):
@@ -169,27 +182,28 @@ def mosfet(n, xy, gate, source, drain):
 
 
 def circuit():
-    add("U1", MCU, "ESP32-S3-WROOM-1-N16R8", MCU, (55.88, 63.5), MCU_NETS, "C2913202", -45.72)
-    resistor(3, "10k", (25.4, 121.92), V33, "MCU_EN")
-    cap(13, "1u / 25V", (53.34, 121.92), "MCU_EN")
-    cap(14, "10u / 10V", (83.82, 121.92), V33, fp=C0603, code="C19702")
-    cap(15, "100n X7R", (114.3, 121.92), V33)
-    for n, net in enumerate(("MCU_EN", "BOOT", "UART0_TX", "UART0_RX", GND), 3):
+    add("U1", MCU, "MDBT50Q-1MV2", MCU_FP, (69.85, 67.31), MCU_NETS, "C5118826", -44.45)
+    cap(14, "10u / 10V", (53.34, 128.27), V33, fp=C0603, code="C19702")
+    cap(15, "100n X7R", (83.82, 128.27), V33)
+    cap(13, "100n X7R", (114.3, 128.27), VBUS)
+    for n, net in enumerate(("SWDIO", "SWDCLK", "nRESET", V33, GND), 3):
         test(n, (20.32 + (n - 3) * 25.4, 147.32), net)
     add("Y1", "Device:Crystal", "32.768 kHz X1A0001410001",
         "Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm", (45.72, 177.8),
-        {1: "XTAL_32K_P", 2: "XTAL_32K_N"})
-    cap(16, "10p C0G", (25.4, 196.85), "XTAL_32K_P")
-    cap(17, "10p C0G", (63.5, 196.85), "XTAL_32K_N")
+        {1: "XTAL_32K_P", 2: "XTAL_32K_N"}, "C94674")
+    cap(16, "9.1p C0G", (25.4, 196.85), "XTAL_32K_P")
+    cap(17, "9.1p C0G", (63.5, 196.85), "XTAL_32K_N")
 
     add("J1", "Connector:USB_C_Receptacle_USB2.0_16P", "TYPE-C 16PIN 2MD(073)",
-        "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+        USB_FP,
         (157.48, 48.26), {**dict.fromkeys(("A1", "A12", "B1", "B12", "SH"), GND),
                           **dict.fromkeys(("A4", "A9", "B4", "B9"), VBUS),
-                          "A5": "CC1", "B5": "CC2", "A6": "USB_D+", "B6": "USB_D+",
-                          "A7": "USB_D-", "B7": "USB_D-"}, field_offset=-22.86)
+                          "A5": "CC1", "B5": "CC2", "A6": "USB_CONN_D+", "B6": "USB_CONN_D+",
+                          "A7": "USB_CONN_D-", "B7": "USB_CONN_D-"}, "C2765186", -22.86)
     resistor(4, "5.1k 1%", (147.32, 83.82), "CC1", GND)
     resistor(5, "5.1k 1%", (180.34, 83.82), "CC2", GND)
+    resistor(16, "27R", (147.32, 99.06), "USB_CONN_D-", "USB_D-")
+    resistor(17, "27R", (180.34, 99.06), "USB_CONN_D+", "USB_D+")
     add("J2", "Connector_Generic_MountingPin:Conn_01x02_MountingPin", "S2B-PH-SM4-TB",
         "Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal",
         (281.94, 49.53), {1: VBAT, 2: GND}, "C295747", -7.62)
@@ -226,19 +240,25 @@ def circuit():
             (25.4 + (n - 2) * 38.1, 237.49), {1: GND, 2: net, "MP": GND}, "C110293")
 
     add("MK1", MIC, "MMICT5838-00-012", MIC_FP, (46.99, 281.94),
-        {1: "MIC_DATA_1V8", 2: V18, 3: GND, 5: GND, 6: "MIC_CLK_1V8", 7: V18}, field_offset=-9.525)
+        {1: "MIC_DATA_1V8", 2: V18, 3: GND, 4: "MIC_WAKE_1V8", 5: "MIC_THSEL_1V8", 6: "MIC_CLK_1V8", 7: V18}, field_offset=-9.525)
     cap(23, "100n X7R", (88.9, 281.94), V18)
     add("U6", "Regulator_Linear:AP2112K-1.8", "AP2112K-1.8TRG1",
         "Package_TO_SOT_SMD:SOT-23-5", (43.18, 342.9),
-        {1: V33, 2: GND, 3: V33, 5: V18}, field_offset=-10.16)
+        {1: V33, 2: GND, 3: V33, 5: V18}, "C176944", -10.16)
     add("U7", SHIFT, "SN74AXC2T245RSWR", SHIFT_FP, (46.99, 309.88),
         {1: GND, 2: GND, 3: GND, 4: "MIC_DATA_1V8", 5: "MIC_CLK_1V8",
-         6: V18, 7: V33, 8: "MIC_CLK", 9: "MIC_DATA", 10: V33}, field_offset=-9.525)
+         6: V18, 7: V33, 8: "MIC_CLK", 9: "MIC_DATA", 10: V33}, "C1882550", -9.525)
     cap(26, "1u / 25V", (78.74, 342.9), V33)
     cap(27, "1u / 25V", (104.14, 342.9), V18)
     cap(28, "100n X7R", (92.71, 304.8), V33)
     cap(29, "100n X7R", (92.71, 323.85), V18)
     resistor(14, "100k", (130.81, 342.9), "MIC_CLK", GND)
+    add("U8", SHIFT, "SN74AXC2T245RSWR", SHIFT_FP, (241.3, 342.9),
+        {1: GND, 2: GND, 3: GND, 4: "MIC_WAKE_1V8", 5: "MIC_THSEL_1V8",
+         6: V18, 7: V33, 8: "MIC_THSEL", 9: "MIC_WAKE", 10: V33}, "C1882550", -9.525)
+    cap(30, "100n X7R", (281.94, 342.9), V33)
+    cap(31, "100n X7R", (309.88, 342.9), V18)
+    resistor(15, "100k", (350.52, 342.9), "MIC_THSEL", GND)
     add("U4", "Audio:MAX98357A", "MAX98357AETE+T",
         "Package_DFN_QFN:TQFN-16-1EP_3x3mm_P0.5mm_EP1.23x1.23mm",
         (153.67, 259.08), {1: "AMP_DIN", 2: VBAT, 3: GND, 4: "AMP_SD_MODE",
@@ -355,7 +375,7 @@ def render_symbol(item):
         # Keep fields clear of labels above vertical pins.
         field_y = -12.7 if lib_id in {"Device:R", "Device:C", "Device:L", "Transistor_FET:Si1308EDL"} else -8.89
     instance = f'''(symbol (lib_id "{lib_id}") (at {x:g} {y:g} 0) (unit 1)
-      (in_bom yes) (on_board yes) (dnp no) (uuid "{uid(ref)}")
+      (in_bom yes) (on_board yes) (dnp {"yes" if ref in HAND_FIT else "no"}) (uuid "{uid(ref)}")
       {prop("Reference", ref, x, y + field_y, ref.startswith("#"))}
       {prop("Value", value, x, y + field_y + 1.524, ref.startswith("#"))}
       {prop("Footprint", fp, x, y, True)}
@@ -387,8 +407,41 @@ def render_symbol(item):
                f' (uuid "{uid(tag + "/label")}"))')
 
 
+def write_locating_peg_footprints():
+    """Trim copper toward locating pegs for the board's 0.20 mm drill clearance."""
+    footprints = (
+        (SWITCH, "Button_Switch_SMD:SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010",
+         {"1": {(-1.225, -0.9): (-1.145, -0.9, 0.59, 1.8),
+                (1.225, -0.9): (1.145, -0.9, 0.59, 1.8)},
+          "MP": {(-1.85, 1.05): (-1.85, 1.085, 1.3, 0.83),
+                 (1.85, 1.05): (1.85, 1.085, 1.3, 0.83)}}),
+        (USB_FP, "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+         {n: {(x, -3.68): (x, -3.705, 0.6, 1.1)}
+          for n, x in (("A1", -3.2), ("A12", 3.2), ("B1", 3.2), ("B12", -3.2))}),
+    )
+    for local, original, changes in footprints:
+        lib, name = original.split(":")
+        local_name = local.split(":")[1]
+        source = (LIB / "footprints" / f"{lib}.pretty" / f"{name}.kicad_mod").read_text()
+        source = source.replace(f'(footprint "{name}"', f'(footprint "{local_name}"', 1)
+
+        def trim(match):
+            number, x, y = match.group(1, 2, 3)
+            geometry = changes.get(number, {}).pop((float(x), float(y)), None)
+            if geometry is None:
+                return match[0]
+            x, y, w, h = geometry
+            return f'(pad "{number}" smd roundrect\n\t\t(at {x:g} {y:g})\n\t\t(size {w:g} {h:g})'
+
+        source = re.sub(r'\(pad "([^"]+)" smd roundrect\s+\(at ([\d.-]+) ([\d.-]+)\)'
+                        r'\s+\(size [^)]*\)', trim, source)
+        assert not any(changes.values()), (local, changes)
+        (HERE / "ara.pretty" / f"{local_name}.kicad_mod").write_text(source)
+
+
 def write():
     write_mic_footprint()
+    write_locating_peg_footprints()
     circuit()
     refs = [item[0] for item in ITEMS]
     assert len(set(refs)) == len(refs)
@@ -409,7 +462,7 @@ def write():
         body.extend(render_symbol(item))
     schematic = f'''(kicad_sch (version 20260101) (generator gen_schematic)
       (uuid "{uid("sheet")}") (paper "A2")
-      (title_block (title "ARA") (rev "1"))
+      (title_block (title "ARA") (rev "2"))
       (lib_symbols {"\n".join(symbols)})
       {"\n".join(body)}
       (sheet_instances (path "/" (page "1"))))
@@ -425,7 +478,7 @@ def write():
             f'  (lib (name "ara") (type "KiCad") (uri "${{KIPRJMOD}}/{library}")'
             ' (options "") (descr "ARA project library")))\n'
         )
-    print(f"{len(refs)} symbols, {len(counts)} nets, {len(GPIO)} assigned GPIOs including BOOT")
+    print(f"{len(refs)} symbols, {len(counts)} nets")
 
 
 if __name__ == "__main__":

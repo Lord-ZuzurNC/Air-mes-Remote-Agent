@@ -635,3 +635,7 @@ was originally the sunk-board `TYPE-C 6P CB1.6(073)` (C2858274).
 On 2026-11-21 it changed to the top-mount `TYPE-C 6P(073)` (C668623)
 because the sunk version protruded 0.6 mm past the 1.0 mm board into a
 0.4 mm display gap. Rev 1 switched to the 16-pin connector on 2026-12-11.
+
+## Rev 2 PCB redraw (2026-12-18)
+
+The pendant now uses the Raytac MDBT50Q-1MV2 at the +X edge on the existing four-layer outline. The existing 3.3 V latch supplies VDD and VDDH in normal-voltage mode. The module uses an external 32.768 kHz crystal, native USB cable detection and a five-pad SWD row on the display side. The T5838 stays on 1.8 V, with PDM plus translated WAKE and THSEL. The build route is top-side JLCPCB assembly, followed by hot-air fitting U1 and MK1 and SWD first flash. See the [rev 2 schematic](../models/pcb/SCHEMATIC.md), [PCB and case coordinates](../models/pcb/README.md), and [fabrication package](../models/pcb/jlcpcb/README.md).

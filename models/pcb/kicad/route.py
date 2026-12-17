@@ -123,50 +123,66 @@ def protected_via(net, point):
 
 
 def usb_wiring(width):
-    # J1's contacts interleave D+, D-, D+, D-. Join the contacts on opposite
-    # sides of the row and reserve a coupled In2 trunk to the U1 device pins.
-    # The trunk's 0.30 mm centre spacing opens up around the via launches.
-    plus, minus = "/USB_D+", "/USB_D-"
-    plus_j1, plus_u1 = (81.5, 90.9971), (118.8, 92.5)
-    minus_j1, minus_u1 = (82.0, 92.4), (120.07, 93.0)
+    # Join the interleaved J1 contacts on opposite sides of the contact row.
+    # The long run uses one layer and a common ground plane, with matched
+    # launches to the two 27-ohm termination resistors next to the module.
+    plus, minus = "/USB_CONN_D+", "/USB_CONN_D-"
+    plus_j1, minus_j1 = (81.5, 90.9971), (82.0, 92.4)
+    plus_u1, minus_u1 = (124.0, 108.85), (122.88, 108.22)
     return [
         protected_wire("F.Cu", width, plus, [(80.5, 91.455), (80.5, 91.0014),
                        (80.8347, 90.6667), (81.1696, 90.6667), plus_j1, (81.5, 91.455)]),
         protected_wire("F.Cu", width, minus, [(81.0, 91.455), (81.0, 91.9216),
                        (81.3757, 92.2973), (81.6099, 92.2973), (82.0, 91.9072), (82.0, 91.455)]),
         protected_wire("F.Cu", width, minus, [(82.0, 91.9072), minus_j1]),
-        protected_wire("In2.Cu", width, plus, [plus_j1, (81.5, 91.55), (81.9, 91.95),
-                       (82.95, 91.95), (83.5, 92.5), plus_u1]),
-        protected_wire("In2.Cu", width, minus, [minus_j1, (82.6, 93.0), (82.8, 93.0), (83.0, 92.8),
-                       (117.8, 92.8), (118.0, 93.0), minus_u1]),
-        protected_wire("F.Cu", width, plus, [plus_u1, (118.8, 91.25)]),
-        protected_wire("F.Cu", width, minus, [minus_u1, (120.07, 91.25)]),
+        protected_wire("In2.Cu", width, plus, [plus_j1, (81.5, 92.72), (83.5, 94.72), (84.2, 95.02), (97.05, 107.87), (97.33, 108.15),
+                       (115.0, 108.15), (115.7, 108.85), plus_u1]),
+        protected_wire("In2.Cu", width, minus, [minus_j1, (97.45, 107.85), (115.15, 107.85),
+                       (115.52, 108.22), minus_u1]),
+        protected_wire("F.Cu", width, plus, [plus_u1, (124.0, 107.48)]),
+        protected_wire("F.Cu", width, minus, [minus_u1, (122.88, 107.48)]),
+        protected_wire("F.Cu", width, "/USB_D+", [(123.7, 104.65), (123.7, 106.22), (124.0, 106.52)]),
+        protected_wire("F.Cu", width, "/USB_D-", [(122.9, 104.65), (122.9, 106.50), (122.88, 106.52)]),
         *(protected_via(plus, p) for p in (plus_j1, plus_u1)),
         *(protected_via(minus, p) for p in (minus_j1, minus_u1)),
     ]
 
 
-def local_critical_wiring(width):
-    # Short RTC branches between Y1, the load capacitors, and the U1 RTC pins.
-    # Place the module-side vias beyond the land pattern.
+def mic_wiring(width):
+    # Reserve the short via launches in the narrow rail beside the panel slot.
+    wake = "/MIC_WAKE_1V8"
+    mic_wake, translator_wake = (59.38, 98.82), (57.30, 104.05)
+    escapes = (
+        ("/MIC_DATA", (57.77, 95.44), (57.30, 95.44)),
+        ("/MIC_WAKE", (59.5, 104.05), (59.97, 104.05)),
+        (wake, (59.65, 99.26), mic_wake),
+        (wake, (57.80, 104.05), translator_wake),
+        ("/MIC_THSEL_1V8", (57.6, 99.26), (57.6, 98.79)),
+        ("/MIC_THSEL_1V8", (57.8, 104.45), (57.31, 104.66)),
+        ("/GND", (57.37, 108.87), (57.37, 108.41)),
+        ("/GND", (57.37, 110.82), (57.37, 111.14)),
+    )
+    wiring = [item for net, start, end in escapes
+              for item in (protected_wire("F.Cu", width, net, [start, end]), protected_via(net, end))]
+    wiring.append(protected_wire("B.Cu", width, wake, [mic_wake, (58.78, 99.42),
+                                 (57.85, 99.42), (57.85, 103.50), translator_wake]))
+    return wiring
+
+
+def crystal_wiring(width):
     plus, minus = "/XTAL_32K_P", "/XTAL_32K_N"
-    plus_y1, plus_u1 = (120.35, 88.95), (126.42, 92.30)
-    minus_y1, minus_u1 = (119.15, 89.0), (125.15, 92.30)
+    return [
+        protected_wire("F.Cu", width, plus, [(117.45, 95.83), (118.22, 95.83),
+                       (118.30, 95.75), (119.55, 95.75), (120.85, 95.75), (121.9, 96.8)]),
+        protected_wire("F.Cu", width, minus, [(117.45, 98.17), (118.17, 98.17),
+                       (118.25, 98.25), (119.55, 98.25), (121.25, 98.25), (121.9, 97.6)]),
+    ]
+
+
+def local_critical_wiring():
     boost = "/EPD_SW"
     switch_junction = (68.1325, 111.42)
     return [
-        protected_wire("F.Cu", width, plus, [(120.92, 87.95), (120.92, 88.38),
-                       plus_y1, (120.35, 89.74)]),
-        protected_wire("F.Cu", width, minus, [(118.42, 87.95), (118.42, 88.27),
-                       minus_y1, (119.38, 89.23), (119.38, 89.74)]),
-        protected_wire("In2.Cu", width, plus, [plus_y1, (120.35, 89.45), (121.35, 90.45),
-                       (124.57, 90.45), plus_u1]),
-        protected_wire("In2.Cu", width, minus, [minus_y1, (119.15, 89.70), (120.25, 90.80),
-                       (123.65, 90.80), minus_u1]),
-        protected_wire("F.Cu", width, plus, [plus_u1, (126.42, 91.25)]),
-        protected_wire("F.Cu", width, minus, [minus_u1, (125.15, 91.25)]),
-        *(protected_via(plus, p) for p in (plus_y1, plus_u1)),
-        *(protected_via(minus, p) for p in (minus_y1, minus_u1)),
         # Keep the entire switch node on F.Cu with no layer transitions.
         protected_wire("F.Cu", 0.26, boost, [(66.27, 111.42), switch_junction,
                        (68.1325, 110.43), (69.5325, 109.03), (71.18, 109.03),
@@ -204,16 +220,15 @@ def write_dsn(board, output, rules, reserve_ground_layer):
         obstructions.append(f"(keepout (circle signal {(radius + edge_extra) * 2000:g} "
                             f"{coords([center])}))")
 
-    def add_zones(parent, origin=(0, 0), angle=0):
+    def add_zones(parent):
+        # Both board and embedded footprint zones use absolute coordinates.
         for zone in fields(parent, "zone"):
             keepout = field(zone, "keepout")
             if not keepout or field(keepout, "tracks") != ["tracks", "not_allowed"]:
                 continue
             zone_layers = field(zone, "layers", field(zone, "layer"))
-            points = []
-            for xy in field(field(zone, "polygon"), "pts")[1:]:
-                offset = rotate(tuple(map(float, xy[1:])), -angle)
-                points.append(tuple(a + b for a, b in zip(origin, offset)))
+            points = [tuple(map(float, xy[1:]))
+                      for xy in field(field(zone, "polygon"), "pts")[1:]]
             (zx0, zy0), (zx1, zy1) = bounds(points)
             if zx0 >= x1 or zy0 >= y1 or zx1 <= x0 or zy1 <= y0:
                 continue
@@ -223,13 +238,13 @@ def write_dsn(board, output, rules, reserve_ground_layer):
 
     add_zones(board)
     placement, library = [], []
-    wiring = usb_wiring(width) + local_critical_wiring(width)
+    wiring = usb_wiring(width) + crystal_wiring(width) + mic_wiring(width) + local_critical_wiring()
     stacks, nets = {}, defaultdict(list)
     for footprint in fields(board, "footprint"):
         reference = next(atom(p[2]) for p in fields(footprint, "property") if p[1] == '"Reference"')
         x, y, *rotation = map(float, field(footprint, "at")[1:])
         angle = rotation[0] if rotation else 0
-        add_zones(footprint, (x, y), angle)
+        add_zones(footprint)
         image = f"image_{reference}"
         placement.append(f"(component {image} (place {reference} {coords([(x, y)])} front 0))")
         pins = []
@@ -253,16 +268,6 @@ def write_dsn(board, output, rules, reserve_ground_layer):
             if net:
                 net_name = atom(net[-1])
                 nets[net_name].append(f"{reference}-{index}")
-                # Reserve both translator data escapes before fanout takes
-                # the narrow strip between the left edge and the FPC slot.
-                escape_x = {'"4"': 59.97, '"9"': 57.28}.get(pad[1])
-                if reference == "U7" and escape_x is not None:
-                    start = (px + x, py + y)
-                    end = (escape_x, start[1])
-                    wiring.extend([
-                        protected_wire("F.Cu", width, net_name, [start, end]),
-                        protected_via(net_name, end),
-                    ])
         library.append(f"(image {image} {' '.join(pins)})")
 
     for shapes, name in stacks.items():

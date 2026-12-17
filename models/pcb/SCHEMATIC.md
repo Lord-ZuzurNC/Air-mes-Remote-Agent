@@ -1,44 +1,60 @@
-# ARA — schematic rev 1
+# ARA schematic rev 2
 
-**2026-12-17:** This is the ESP32-S3 rev 1 schematic record. The
-[nRF52840 decision](../../docs/DESIGN.md#mcu--nrf52840-decided-2026-12-17)
-supersedes rev 1, and the schematic and PCB redraw is pending. The new
-board needs SWD access for the first flash. See the [parts and tools reference](BOM_to_buy.md).
+Open [ara.kicad_pro](kicad/ara.kicad_pro) with its local symbol and footprint tables. [Placement and case datums](README.md) · [Assembly and procurement](BOM_to_buy.md). Rev 1 used ESP32-S3 and is available at Git revision `c674632`.
 
-Single sheet in `kicad/ara.kicad_sch`. Open `kicad/ara.kicad_pro` to
-load the project symbol and footprint tables. The `ara.net` export
-drives the rev 1 placement in `kicad/ara.kicad_pcb`. See the
-[PCB README](README.md) for coordinates, case fit and parity results.
+## MCU, clock and SWD
 
-## MCU and programming
+U1 is the Raytac MDBT50Q-1MV2 with an integrated chip antenna, 32 MHz crystal and REG1 DC/DC inductor. VDD and VDDH are tied to the switched 3.3 V rail, within the 1.7–3.6 V normal-voltage range. This bypasses REG0, keeps GPIO at the switched logic level and leaves the existing hardware power latch in control. DCCH is open. C14 and C15 provide 10 µF and 100 nF near the module supply pads. Firmware can enable REG1 DC/DC. [Raytac vK, §§2.5, 3 and 8.3](https://cdn.sparkfun.com/assets/4/7/4/3/8/_nRF52840__MDBT50Q-1MV2___MDBT50Q-P1MV2_Ver.K_spec.pdf) · [Nordic power supply](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/power.html)
 
-U1 is the ESP32-S3-WROOM-1-N16R8. C14 and C15 are 10 µF and 100 nF on
-3.3 V at the module. R3 (10 kΩ) and C13 (1 µF) delay EN by an RC time
-constant of 10 ms. TP3 is EN, TP4 is BOOT, TP5 is UART0 TX, TP6 is UART0
-RX and TP7 is ground. GPIO0 uses its internal strapping pull-up. The
-module pin names and exclusions come from Espressif's WROOM-1/WROOM-1U
-datasheet, *Pin Definitions* and *Strapping Pins*. Component values come
-from the module *Peripheral Schematics* and Espressif's ESP32-S3 hardware
-design guidelines, *Power Supply* and *Chip Power-up and Reset Timing*.
-The PCB pads are 1.5 mm square. [Module datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf) · [Hardware design guidelines](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html)
+Y1 is the external 32.768 kHz Epson FC-135R X1A0001410001 (7 pF CL, 50 kΩ maximum ESR). Nordic specifies 4 pF per input, up to 100 kΩ crystal ESR and 0.5 µW maximum crystal drive. Assuming 0.9 pF per terminal for the module and board together gives `Cext = 2 × 7 − 4 − 0.9 = 9.1 pF` for equal C16/C17. Use the external LFXO in firmware and measure the fitted oscillator's frequency and start-up on a prototype. [Epson crystal](https://datasheet.lcsc.com/lcsc/1810010112_Seiko-Epson-X1A000141000100_C94674.pdf) · [Nordic CLOCK](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/clock.html)
 
-Y1 is the Epson FC-135R X1A0001410001, 32.768 kHz, 3215, 7 pF load and
-50 kΩ maximum ESR. C16 and C17 are equal 10 pF C0G. Using
-`CL = C16 × C17 / (C16 + C17) + Cstray` and an assumed 2 pF of combined
-pin and board stray capacitance gives 7 pF. The Espressif *RTC Clock*
-section allows up to 70 kΩ ESR and says the parallel bias resistor
-generally need not be populated. [Epson characteristics table](https://datasheet.lcsc.com/lcsc/1810010112_Seiko-Epson-X1A000141000100_C94674.pdf) · [Espressif RTC clock](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html#rtc-clock-optional)
+TP3–TP7 provide SWDIO, SWDCLK, nRESET, target 3.3 V sense and GND. With the target powered by its own latch, use 3.3 V as VTref. Enable pin reset on P0.18 by programming the two UICR PSELRESET fields during first flash. The probe pads are 1.5 mm square at 2.54 mm pitch. [Nordic pin assignments](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/pin.html)
+
+## Pin assignment
+
+| Net | nRF52840 signal | Raytac pad |
+| --- | --- | ---: |
+| `+3V3` | VDD | 28 |
+| `+3V3` | VDDH | 30 |
+| `VBUS` | VBUS | 32 |
+| `XTAL_32K_P` | XL1 | 17 |
+| `XTAL_32K_N` | XL2 | 18 |
+| `USB_D-` | D- | 34 |
+| `USB_D+` | D+ | 35 |
+| `nRESET` | P0.18/nRESET | 40 |
+| `SWDIO` | SWDIO | 51 |
+| `SWDCLK` | SWDCLK | 53 |
+| `MIC_CLK` | P0.27 | 16 |
+| `MIC_DATA` | P0.26 | 19 |
+| `MIC_THSEL` | P0.04 | 20 |
+| `MIC_WAKE` | P0.05 | 21 |
+| `AMP_BCLK` | P0.06 | 22 |
+| `AMP_LRCLK` | P0.07 | 23 |
+| `AMP_DIN` | P0.08 | 24 |
+| `AMP_EN` | P1.08 | 25 |
+| `EPD_SCK` | P1.09 | 26 |
+| `EPD_MOSI` | P0.11 | 27 |
+| `EPD_CS` | P0.12 | 29 |
+| `EPD_DC` | P0.14 | 36 |
+| `EPD_RST` | P0.13 | 37 |
+| `EPD_BUSY` | P0.16 | 38 |
+| `GAUGE_SCL` | P0.15 | 39 |
+| `GAUGE_SDA` | P0.17 | 41 |
+| `PWR_HOLD` | P0.19 | 42 |
+| `PWR_BTN_SENSE` | P0.21 | 43 |
+| `CHRG` | P0.20 | 44 |
+| `STDBY` | P0.22 | 46 |
+| `BTN_TALK` | P1.00 | 47 |
+| `BTN_STOP` | P0.24 | 48 |
+| `BTN_MENU` | P0.25 | 49 |
+| `GAUGE_ALRT` | P1.02 | 50 |
+| `GND` | GND | 1, 2, 15, 33, 55 |
+
+The high-speed PDM, I²S, SPI and I²C signals use unrestricted GPIO. P1.02 handles the alert input at standard drive and under 10 kHz. Leave the NFC defaults on P0.09 and P0.10 intact. Those pads and other unused lands are open. [Raytac vK, §§2.5–2.6](https://cdn.sparkfun.com/assets/4/7/4/3/8/_nRF52840__MDBT50Q-1MV2___MDBT50Q-P1MV2_Ver.K_spec.pdf) · [Nordic pin assignments](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/pin.html)
 
 ## USB and charging
 
-J1 is the Shou Han TYPE-C 16PIN 2MD(073), on the KiCad GCT USB4105
-16-position top-mount land pattern. A6/B6 join at D+ and A7/B7 at D−.
-The contacts feed U1's native USB Serial/JTAG. R4/R5 are individual
-5.1 kΩ 1% CC terminations from the USB Type-C cable and connector
-specification, *CC Terminations / Rd*. Shield and all ground contacts
-go to GND. All VBUS contacts go to the charger input. SBU contacts
-are open. The ESD array is deliberately omitted. The land pattern uses
-the Shou Han drawing's pad pitch, tab slots and locating holes. [Shou Han drawing, rev A](https://www.hestore.eu/en/prod_getfile.php?id=17786#page=7) · [USB Type-C specification](https://www.usb.org/document-library/usb-type-cr-cable-and-connector-specification-release-24)
+J1 is the Shou Han TYPE-C 16PIN 2MD(073). A6/B6 join as D+ and A7/B7 as D−. Each feeds U1 through a 27 Ω series resistor (R16/R17) near the module. R4/R5 are individual 5.1 kΩ CC terminations. Shield and ground contacts go to GND. VBUS feeds the charger and Raytac pin 32 for native USB cable detection. C13 provides local 100 nF bypass. The module handles its DECUSB net internally. Main power must be on for USB data. SBU contacts are open. [Shou Han drawing](https://www.hestore.eu/en/prod_getfile.php?id=17786#page=7) · [Raytac vK, §8.3](https://cdn.sparkfun.com/assets/4/7/4/3/8/_nRF52840__MDBT50Q-1MV2___MDBT50Q-P1MV2_Ver.K_spec.pdf) · [Nordic power supply](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/power.html)
 
 U2 is the TPOWER TP4056. CE follows VBUS, TEMP is grounded to disable
 temperature sensing, and C18/C19 are 10 µF at VCC and BAT. R6 is 6.8 kΩ
@@ -55,7 +71,7 @@ termination current. [TPOWER C382139 datasheet, typical application, pin functio
 U3 is the MAX17048G+T10. CELL and VDD go to VBAT, with C20 (100 nF) at
 VDD. CTG, QSTRT, GND and the exposed pad go to GND. R7/R8 are 4.7 kΩ
 pull-ups to switched 3.3 V, a design value for the short I²C bus.
-The active-low ALRT output uses GPIO40's internal pull-up while on.
+The active-low ALRT output uses P1.02’s internal pull-up while on.
 The gauge remains on VBAT when the 3.3 V rail turns off. [MAX17048 rev. 7, Pin/Bump Descriptions, Figure 14 and Table 3](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX17048-MAX17049.pdf)
 
 ## Power and buttons
@@ -84,23 +100,9 @@ draw roughly 60 µA combined while latched at 3.3 V. [Vishay Si1308EDL datasheet
 
 ## Audio
 
-MK1 is the TDK T5838 on I2S0 PDM RX. DS-000383 v1.1 Tables 1, 6 and
-8 specify 1.62–1.98 V supply, 1.8 V nominal, and logic thresholds for
-that supply. U6 (AP2112K-1.8TRG1) generates 1.8 V from switched 3.3 V.
-C26/C27 are 1 µF X5R, from the AP2112 typical circuit. U7
-(SN74AXC2T245RSWR) translates the clock down and the data up. Table
-4-1 and §7.4 define DIR1 = VCCA (A1 to B1), DIR2 = GND (B2 to A2) and
-OE = GND (enabled). C28/C29 are 100 nF X7R, one per rail per TI Figure
-8-1 and §8.3. R14 (100 kΩ) holds the MCU-side clock low during reset.
-C23 is the microphone's local 100 nF X7R. SELECT goes to 1.8 V for the
-left slot. THSEL is grounded and WAKE is open, as allowed by TDK §3.1
-for plain PDM. There is no AAD firmware function to consume WAKE.
-The data line has no pull resistor per TDK §7.3. The footprint uses
-the land and stencil drawings in §9 and the package outline in §11,
-with a Ø0.5 mm NPTH at the acoustic port. U6 adds about 55 µA typical
-while the main rail is on. [TDK DS-000383 v1.1](https://www.mouser.lt/datasheet/2/400/DS_000383_T5838_Datasheet_v1_1-3217881.pdf) · [TI SCES879A](https://www.ti.com/lit/ds/symlink/sn74axc2t245.pdf) · [AP2112 datasheet](https://www.diodes.com/datasheet/download/AP2112.pdf)
+MK1 is the TDK T5838 on the nRF52840 hardware PDM peripheral. Its VDD range is 1.62–1.98 V. U6 (AP2112K-1.8TRG1) supplies 1.8 V from switched 3.3 V. U7 translates CLK down and DATA up. U8 translates THSEL down and WAKE up for acoustic activity detection. Both translators use A at 3.3 V and B at 1.8 V, DIR1 high, DIR2 low and OE low. R14 and R15 hold the CLK and THSEL inputs low during reset. SELECT is tied to 1.8 V for the left PDM slot. C23 is the local mic bypass and C28–C31 bypass the translator supplies. AAD firmware sends the TDK one-wire command on THSEL with PDM CLK running above 50 kHz and uses the active-high WAKE signal as an interrupt. AAD can wake the powered MCU from sleep. The hardware latch removes microphone power when the pendant is fully off. [TDK DS-000383 v1.2](https://d17t6iyxenbwp1.cloudfront.net/s3fs-public/2026-01/DS-000383-T5838-Datasheet-v1.2.pdf) · [TI SN74AXC2T245](https://www.ti.com/lit/ds/symlink/sn74axc2t245.pdf)
 
-U4 (MAX98357AETE+T) uses I2S1 PCM and VBAT. C24/C25 are 10 µF and
+U4 (MAX98357AETE+T) uses the nRF52840 I²S peripheral in master transmit mode (SCK, LRCK and SDOUT) and VBAT. C24/C25 are 10 µF and
 100 nF. GAIN_SLOT to VBAT selects 6 dB, a modest gain for speech with
 digital volume control and the 4 Ω speaker. R12 (634 kΩ, 1%) is the
 Table 6 RLARGE value for 3.3 V logic. High on AMP_EN selects the
@@ -118,7 +120,7 @@ for 4-wire SPI. VDDIO and VCI are on 3.3 V. The display has no load
 switch. Firmware uses SSD1680 deep sleep.
 
 The boost values come from the [GDEY0213B74 spec, §5 and §12](https://files.seeedstudio.com/wiki/Other_Display/213-epaper/GDEY0213B74.pdf)
-and the [PCB README, Display boost circuit](README.md#display-boost-circuit).
+and the panel manufacturer's reference circuit. Firmware drives SCK and MOSI from the nRF52840 SPIM peripheral and uses discrete GPIO for CS, DC, RST and BUSY.
 
 | Ref | Value | Connection |
 | --- | --- | --- |
@@ -140,116 +142,6 @@ capacitors retain the 0603 sizes from the floorplan and BOM for their
 C19 and C24 use 0603 for 10 µF at 10 V with better bias margin.
 The 1 µF support parts use 0402 X5R. The 100 nF parts use 0402 X7R.
 
-## GPIO assignment
+## KiCad ERC
 
-The display occupies the module's adjacent IO9–IO14 bank. Audio and
-USB use grouped pins. The remaining management and button nets use the
-available pads on both sides. Mapping uses the KiCad module symbol
-and the Espressif pin definition table.
-
-| GPIO | Module pad | Net |
-| --- | --- | --- |
-| 0 | 27 | `BOOT` (test pad only) |
-| 1 | 39 | `CHRG` |
-| 2 | 38 | `STDBY` |
-| 4 | 4 | `MIC_CLK` |
-| 5 | 5 | `MIC_DATA` |
-| 6 | 6 | `AMP_BCLK` |
-| 7 | 7 | `AMP_LRCLK` |
-| 8 | 12 | `AMP_DIN` |
-| 9 | 17 | `EPD_BUSY` |
-| 10 | 18 | `EPD_CS` |
-| 11 | 19 | `EPD_MOSI` |
-| 12 | 20 | `EPD_SCK` |
-| 13 | 21 | `EPD_DC` |
-| 14 | 22 | `EPD_RST` |
-| 15 | 8 | `XTAL_32K_P` |
-| 16 | 9 | `XTAL_32K_N` |
-| 17 | 10 | `AMP_EN` |
-| 18 | 11 | `PWR_HOLD` |
-| 19 | 13 | `USB_D-` |
-| 20 | 14 | `USB_D+` |
-| 21 | 23 | `PWR_BTN_SENSE` |
-| 38 | 31 | `GAUGE_SDA` |
-| 39 | 32 | `GAUGE_SCL` |
-| 40 | 33 | `GAUGE_ALRT` |
-| 41 | 34 | `BTN_TALK` |
-| 42 | 35 | `BTN_STOP` |
-| 43 | 37 | `UART0_TX` |
-| 44 | 36 | `UART0_RX` |
-| 47 | 24 | `BTN_MENU` |
-
-GPIO3/45/46 are open for strapping. GPIO35/36/37 are reserved for
-octal PSRAM. GPIO48 is open.
-
-## BOM delta
-
-Quantities are per board. Existing LCSC fields come from the verified
-shopping list. New codes were read from LCSC's product-detail data on 2026-12-11
-(model, brand, package, stock all match) except where a line says
-otherwise; the schematic's LCSC fields for them are still blank.
-
-| BOM line or refs | Change | LCSC |
-| --- | --- | --- |
-| A6 / J1 | Replace the 6-pin C668623 with Shou Han TYPE-C 16PIN 2MD(073) ×1 | C2765186 |
-| A9 | Drop the bottom-contact option. Fit A8, Hirose FH12A-24S-0.5SH(55) ×1 | C506794 retained, C202112 removed |
-| B1 / MK1 | Replace ICS-43434 with TDK InvenSense MMICT5838-00-012 ×1 | Not at LCSC; Mouser 410-MMICT5838-00-012 |
-| A13 / D4–D5 | Add two onsemi MBR0530T1G to the original three | C82046 |
-| A12 / Q2 | Add one Vishay Si1308EDL-T1-GE3 for Power sense | C469327 |
-| A14 / R1 | Replace 0603 1 MΩ with 0402 Vishay CRCW04021M00FKED ×1 | C482082 |
-| A15 / R2 | Replace 0603 2.2 Ω with 0402 Yageo RC0402FR-072R2L ×1 | C327251 |
-| C1 / R4–R5 | 0402 UNI-ROYAL 0402WGF5101TCE ×2 replaces 0603 CC resistors | C25905 |
-| C2 / R6 | 0402 UNI-ROYAL 0402WGF6801TCE ×1 replaces 0603 PROG resistor | C25917 |
-| C3 / R3 | 0402 UNI-ROYAL 0402WGF1002TCE ×1 replaces 0603 EN pull-up | C25744 |
-| C4 / R7–R8 | 0402 UNI-ROYAL 0402WGF4701TCE ×2 replaces 0603 I²C pull-ups | C25900 |
-| C5 / R12 | Replace 0603 100 kΩ amp pull-up with 0402 Yageo AC0402FR-07634KL ×1 | C227175 matches but **0 in stock**: pick another 0402 634 kΩ 1 % |
-| R9–R11, R13–R14 | Add 0402 100 kΩ UNI-ROYAL 0402WGF1003TCE ×5 | C25741 |
-| C7 / C15, C20, C23, C25, C28–C29 | Replace 0603 100 nF with 0402 Samsung CL05B104KO5NNNC ×6, including two new translator bypasses | C1525 |
-| C8 / C13, C21–C22, C26–C27 | Replace 0603 1 µF support parts with 0402 Samsung CL05A105KA5NQNC ×5, including U6 input/output | C52923 |
-| Y1, C16–C17 | Add Epson X1A0001410001 ×1 and FH 0402CG100J500NT 10 pF C0G ×2 | C94674, C1545 |
-| U6, U7 | Add Diodes Inc. AP2112K-1.8TRG1 ×1 and TI SN74AXC2T245RSWR ×1 | C176944, C1882550 |
-| TP3–TP7 | Add five bare programming pads | PCB features |
-
-## Checks
-
-Run from `kicad/`.
-
-```sh
-python3 gen_schematic.py
-kicad-cli sch erc --severity-all --output erc_report.txt ara.kicad_sch
-kicad-cli sch export netlist --output ara.net ara.kicad_sch
-```
-
-The generator checks symbol pins against numbered footprint pads,
-unique GPIO use, exclusions for PSRAM and strapping, and at least two
-physical pins per named net. All 246 connected physical pins on 56 nets
-in the KiCad export were checked against the generator. The power
-flags identify the external GND and VBUS sources for ERC.
-
-ERC has one warning. KiCad types the MAX98357A exposed pad U4.17 as
-`unspecified`, which warns when connected to U4.3 (`power_in`) on
-GND. Analog Devices' pin description explicitly calls for grounding
-the exposed pad for heat dissipation.
-
-## Rev 1 bench checks
-
-- R12 (634 kΩ 0402) has no in-stock LCSC code yet.
-- J2 cable fit and battery polarity. The board assignment is pin 1
-  positive and pin 2 ground.
-- The [2026-12-16 case measurements](../case/README.md#rev-1-board-update)
-  identify the panel as GDEY0213B74 and confirm the front-face FPC contacts.
-  Verify the folded pin order and display operation at assembly.
-- J1 fit on the eventual PCB and in the enclosure, including shell
-  stake reach. USB signal integrity and inrush are unmeasured.
-- Microphone footprint fit and acoustic seal. Check pin-1 orientation,
-  stencil and port registration against a physical part. Check PDM
-  timing and the translator's input during the microphone's high-Z
-  interval and sleep.
-- Crystal startup and actual load capacitance, low-battery LDO
-  dropout, latch handoff and release over voltage and temperature,
-  including hot reverse leakage through D4/D5.
-- Charger current, thermal behavior, cell charge-rate limit, and
-  termination under load. Boost capacitor DC-bias margin, R2 pulse
-  dissipation, display rail voltages and speaker power are unmeasured.
-- Rev 1 battery life was unmeasured. Its extra 1.8 V rail and enabled
-  latch add current to the historical ESP32-S3 power estimate.
+Use the regeneration commands in the [PCB README](README.md). U4.17 is the library symbol’s unspecified exposed pad. It is joined to GND as required by the amplifier datasheet, which causes the single ERC warning when connected to U4.3.
