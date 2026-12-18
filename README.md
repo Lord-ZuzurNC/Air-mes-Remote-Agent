@@ -16,7 +16,7 @@ The project is a free DIY build.
 
 **Status: design phase, hardware ahead of firmware.**
 No code exists yet, neither on the device nor in the companion app.
-The KiCad rev 1 schematic and four-layer autorouted board use the ESP32-S3. The 2026-12-17 decision switches to the nRF52840. The schematic and PCB redraw is pending, and the SolidCraft case stand-ins still follow rev 1.
+The KiCad rev 2.1 schematic and four-layer board use the nRF52840. The SolidCraft case v0.2 follows that board.
 `docs/DESIGN.md` is the source of truth for every decision below; this file only summarises it.
 
 ## Interface
@@ -51,7 +51,7 @@ Selected parts for the build. See the [parts and tools reference](models/pcb/BOM
 
 | Part       | Ref                                                | Brand                                 |
 | ---------- | -------------------------------------------------- | ------------------------------------- |
-| MCU        | `MDBT50Q-1MV2` (Nordic nRF52840, chip antenna, pending PCB redesign) | Raytac |
+| MCU        | `MDBT50Q-1MV2` (Nordic nRF52840, chip antenna) | Raytac |
 | Display    | `GDEY0213B74` — 2.13", 250 × 122 e-paper, SSD1680 (measured 59.22 × 29.21 × 1.08 mm) | Good Display |
 | Microphone | `T5838` (`MMICT5838-00-012`, PDM MEMS) | TDK InvenSense |
 | Speaker    | `CDS-20144` (1 W, 4 Ω) | Same Sky (formerly CUI Devices) |
@@ -66,13 +66,13 @@ Selected parts for the build. See the [parts and tools reference](models/pcb/BOM
 - `docs/DESIGN.md` — full decision log: Bluetooth, form factor, MCU, audio, enclosure, companion app, licence, UX state machine, charging/serviceability, BOM.
 - `docs/build_tracklist_template.md` — build checklist for DIY builders.
 - `models/case/` — parametric SolidCraft shell, see `models/case/README.md`.
-- `models/pcb/` — KiCad schematic and routed ESP32-S3 rev 1 board, see `models/pcb/README.md`.
+- `models/pcb/` — KiCad schematic and routed nRF52840 rev 2.1 board, see `models/pcb/README.md`.
 - `models/pcb/BOM_to_buy.md` — parts and tools reference.
 
 ## Open / not yet validated
 
-- **PCB redesign and antenna clearance** — redraw the schematic and PCB for the nRF52840, check the keep-out against Raytac and Nordic guidance, and range-test the prototype in its case. The earlier ~13.8 mm clearance was assessed against Espressif's 15 mm guidance.
-- **Case bosses** — resize the current Ø1.7 mm tapping pilots for M2 brass heat-set inserts. Use M2 × 8 mm Phillips or Pozidriv screws.
+- **Antenna clearance** — check the rev 2.1 keep-out against Raytac and Nordic guidance and range-test the prototype in its case. The historical ESP32-S3 clearance of ~13.8 mm was assessed against Espressif's 15 mm guidance.
+- **Case bosses** — case v0.2 has bosses for M2 × 3 mm brass heat-set inserts and uses M2 × 8 mm Phillips or Pozidriv screws. Fit is untested.
 - **E-Ink screen mounting**: FPC ribbon routing, bend radius and a non-damaging retention method aren't finalised; the current shell isn't sealed against water/dust.
 - **Battery/screen access** — verify that the split shell gives access to both parts after removing the two screws.
 - **Firmware and companion app**: neither has a single line of code yet. BLE audio throughput against a real Android phone, Whistle's and Kokoro's speed on the phone, and French through Babylon.cpp are not measured.

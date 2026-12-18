@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export the checked rev 2 board for a top-side JLCPCB assembly order."""
+"""Export the checked rev 2.1 board for a top-side JLCPCB assembly order."""
 import csv
 import re
 import subprocess

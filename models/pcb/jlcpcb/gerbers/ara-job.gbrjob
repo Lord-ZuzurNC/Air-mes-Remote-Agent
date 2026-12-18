@@ -5,7 +5,7 @@
       "Application": "Pcbnew",
       "Version": "10.0.6+dfsg-1"
     },
-    "CreationDate": "2026-12-18T00:07:11+01:00"
+    "CreationDate": "2026-12-18T01:03:24+01:00"
   },
   "GeneralSpecs": {
     "ProjectId": {
@@ -27,7 +27,7 @@
       "PadToPad": 0.09,
       "PadToTrack": 0.09,
       "TrackToTrack": 0.09,
-      "MinLineWidth": 0.16
+      "MinLineWidth": 0.096
     },
     {
       "Layers": "Inner",

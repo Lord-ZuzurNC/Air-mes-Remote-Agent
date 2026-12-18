@@ -166,6 +166,31 @@ def mic_wiring(width):
               for item in (protected_wire("F.Cu", width, net, [start, end]), protected_via(net, end))]
     wiring.append(protected_wire("B.Cu", width, wake, [mic_wake, (58.78, 99.42),
                                  (57.85, 99.42), (57.85, 103.50), translator_wake]))
+    # Preserve the THSEL and PDM clock launches on the narrow side of the slot.
+    thsel = (59.7699, 104.7214)
+    clk_u7, clk_mic = (59.614, 94.896), (58.4429, 101.252)
+    wiring.extend([
+        protected_wire("F.Cu", width, "/MIC_THSEL", [(59.5, 104.45), (59.5, 104.4515), thsel]),
+        protected_wire("In2.Cu", width, "/MIC_THSEL", [thsel, (60.067, 105.0185),
+                       (60.067, 107.3604), (60.258, 107.5514), (61.3, 107.5514)]),
+        protected_via("/MIC_THSEL", thsel),
+        protected_wire("F.Cu", width, "/MIC_CLK_1V8", [(59.47, 95.04), clk_u7]),
+        protected_wire("F.Cu", width, "/MIC_CLK_1V8", [(57.7875, 101.252), clk_mic]),
+        protected_wire("B.Cu", width, "/MIC_CLK_1V8", [clk_u7, (59.8464, 95.1284),
+                       (59.8464, 99.8485), clk_mic]),
+        protected_via("/MIC_CLK_1V8", clk_u7),
+        protected_via("/MIC_CLK_1V8", clk_mic),
+    ])
+    # C30's supply escape stays between the post hole and the board edge.
+    c30_supply, u8_supply = (57.37, 109.83), (59.2274, 105.2843)
+    wiring.extend([
+        protected_wire("F.Cu", 0.35, "/+3V3", [(58.85, 104.7), (58.85, 104.9069), u8_supply]),
+        protected_wire("In2.Cu", 0.20, "/+3V3", [c30_supply, (57.37, 109.68),
+                       (57.93, 109.12), (57.93, 105.90), (58.245, 105.585),
+                       (58.9267, 105.585), u8_supply]),
+        protected_via("/+3V3", c30_supply),
+        protected_via("/+3V3", u8_supply),
+    ])
     return wiring
 
 
@@ -181,14 +206,16 @@ def crystal_wiring(width):
 
 def local_critical_wiring():
     boost = "/EPD_SW"
-    switch_junction = (68.1325, 111.42)
+    switch_junction = (69.1525, 111.51)
     return [
+        # Keep the boost input capacitor and inductor on the same copper layer.
+        protected_wire("F.Cu", 0.35, "/+3V3", [(62.765, 113.22), (62.97, 113.22), (64.68, 111.51)]),
         # Keep the entire switch node on F.Cu with no layer transitions.
-        protected_wire("F.Cu", 0.26, boost, [(66.27, 111.42), switch_junction,
-                       (68.1325, 110.43), (69.5325, 109.03), (71.18, 109.03),
+        protected_wire("F.Cu", 0.26, boost, [(67.38, 111.51), switch_junction,
+                       (69.1525, 110.43), (70.5525, 109.03), (71.18, 109.03),
                        (72.21, 110.06), (72.21, 110.41)]),
-        protected_wire("F.Cu", 0.26, boost, [switch_junction, (68.1325, 112.2375),
-                       (68.275, 112.38)]),
+        protected_wire("F.Cu", 0.26, boost, [switch_junction, (69.1525, 112.2475),
+                       (69.285, 112.38)]),
     ]
 
 

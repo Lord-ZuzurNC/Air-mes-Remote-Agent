@@ -1,4 +1,4 @@
-# ARA rev 2 purchasing reference
+# ARA rev 2.1 purchasing reference
 
 One pendant uses **70 fitted components**. The JLCPCB top-side assembly files request 67. Buy and hot-air fit U1 and MK1 after PCBA, and hand-solder J2. TP1–TP7 are bare copper pads. [Assembly package](jlcpcb/README.md) · [Schematic](SCHEMATIC.md)
 
@@ -53,15 +53,15 @@ One pendant uses **70 fitted components**. The JLCPCB top-side assembly files re
 | 20 × 14 mm, 4 Ω, 1 W speaker | Same Sky `CDS-20144` (solder pads) or `CDS-20144-L100` (wire leads) | 1 | DigiKey `102-3542-ND` (pad version) or Farnell `4814237` (wired version) |
 | Speaker leads to TP1/TP2, 28–30 AWG, about 15 mm each after trimming | Generic hookup wire or factory leads on `CDS-20144-L100` | 2 | Electronics supplier, code not checked, or supplied with Farnell `4814237` |
 | M2 × 0.4 × 8 mm machine screws, pan or cheese head Ø ≤ 3.9 mm, Phillips or Pozidriv | B&F `MPMS 002 0008 PH` or Multicomp Pro `MP007336` | 2 | DigiKey `H739-ND` or Farnell `3755262` |
-| M2 × 0.4 brass heat-set threaded inserts for PETG | Insert model/outer dimensions to be selected | 2 | 3D-print hardware supplier, code not checked |
+| M2 × 3 mm brass heat-set insert | OD ≈ 3.6 mm, for a Ø3.2 mm hole | 2 | 3D-print hardware supplier, code not checked |
 | Display backing foam pad, about 59 × 29 mm for a 0.32 mm compressed gap | Material and free thickness to be selected | 1 | Foam supplier, code not checked |
 | Microphone acoustic gasket | Geometry and material to be selected | 1 | Gasket supplier or cut from sheet, code not checked |
 | Speaker gasket | Geometry and material to be selected | 1 | Gasket supplier or cut from sheet, code not checked |
 | PETG filament for bottom shell and bezel | Generic PETG, `ara_bottom_shell.stl` and `ara_bezel.stl` | 1 print set, about 17 g before waste | Filament supplier, code not checked |
-| Four-layer 1.0 mm PCB with top-side PCBA | ARA rev 2 | 1 | [JLCPCB files](jlcpcb/README.md) |
-| Optional hand-fit SMT stencil | ARA rev 2 F.Paste Gerber | 1 shared | PCB fab or stencil service |
+| Four-layer 1.0 mm PCB with top-side PCBA | ARA rev 2.1 | 1 | [JLCPCB files](jlcpcb/README.md) |
+| Optional hand-fit SMT stencil | ARA rev 2.1 F.Paste Gerber | 1 shared | PCB fab or stencil service |
 
-The case bosses still have a Ø1.7 mm tapping pilot and must be resized for the selected heat-set inserts. The boss resize is pending. Check battery plug fit and polarity against J2 (pad 1 positive, pad 2 ground), and verify the panel's controller, FPC contact side and folded pin order before assembly.
+Check the chosen inserts in a printed bezel. Check battery plug fit and polarity against J2 (pad 1 positive, pad 2 ground), and verify the panel's controller, FPC contact side and folded pin order before assembly.
 
 Print the bottom shell and bezel from [models/case](../case/README.md). The repository also provides a button-cap STL for four separate caps if using that case detail. See the [case design in DESIGN.md](../../docs/DESIGN.md) for the M2 screw specification.
 

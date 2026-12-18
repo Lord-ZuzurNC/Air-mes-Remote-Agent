@@ -243,8 +243,9 @@ The nRF52840's hardware PDM input keeps the rev 1 TDK T5838 microphone.
 Firmware moves from ESP-IDF to Zephyr / nRF Connect SDK. A blank module
 needs a one-time SWD flash using a Raspberry Pi Pico running debugprobe
 firmware or a SEGGER J-Link EDU Mini. Later firmware updates stay over
-BLE. The KiCad schematic and four-layer autorouted PCB are still rev 1
-(ESP32-S3) and need a redraw. The case stand-ins still follow rev 1.
+BLE. At the 2026-12-17 decision, the PCB and case stand-ins still used
+the rev 1 ESP32-S3 layout. See the [2026-12-18 PCB redraw](#rev-2-pcb-redraw-2026-12-18)
+and the [case v0.2 layout](../models/case/README.md#layout-xy).
 
 In the 2026-12-17 sourcing snapshot, LCSC and Mouser were out of stock,
 with Mouser estimating a February 2027 restock. TME and SparkFun listed
@@ -339,7 +340,7 @@ the electronics.
 **Model family, all built on that interface:**
 - **Base model (reset 2026-11-21, now rectangular, not round):** a plain
   rectangular "pure" shell, printable in PLA/PETG — the reference anyone
-  can remix. 90.8 × 33.8 × 12.5 mm. Orientation words (Lord, 2026-11-21):
+  can remix. Case v0.2 measures 85.8 × 33.8 × 12.5 mm. Orientation words (2026-11-21):
   the end with the two plastic hooks is the **top** (antenna end), the
   end with the two screws is the **bottom**; USB-C on the right long
   wall. See `models/case/README.md` for the live geometry state.
@@ -521,9 +522,8 @@ the screen must both be user-replaceable without soldering.
   Nothing else is meant to be field-replaceable.
 - **Case fasteners (2026-12-17):** M2 brass heat-set inserts with
   M2 × 8 mm Phillips or Pozidriv screws, e.g. Multicomp Pro `MP007336`.
-  This supersedes tapping the printed posts directly (2026-11-21). The
-  current bosses have Ø1.7 mm tapping pilots and need resizing for the
-  selected insert.
+  This supersedes tapping the printed posts directly (2026-11-21).
+  **2026-12-18** — case v0.2 has bosses for the inserts, moves the posts to Y ±10.5 mm and shortens the case by 5 mm. Fit is untested.
 - **Wireless charging: optional module, plastic shells only (confirmed).**
   A Qi receiver coil + IC needs a metal-free charging face, for the same
   reason the BLE antenna needs a metal-free window — incompatible with

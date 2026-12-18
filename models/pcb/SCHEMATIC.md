@@ -1,4 +1,4 @@
-# ARA schematic rev 2
+# ARA schematic rev 2.1
 
 Open [ara.kicad_pro](kicad/ara.kicad_pro) with its local symbol and footprint tables. [Placement and case datums](README.md) · [Assembly and procurement](BOM_to_buy.md). Rev 1 used ESP32-S3 and is available at Git revision `c674632`.
 

@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "ara.kicad_sch")
-		(date "2026-12-18T00:06:52")
+		(date "2026-12-18T01:02:03")
 		(tool "Eeschema 10.0.6+dfsg-1")
 		(sheet
 			(number "1")
@@ -11,7 +11,7 @@
 			(title_block
 				(title "ARA")
 				(company)
-				(rev "2")
+				(rev "2.1")
 				(date)
 				(source "ara.kicad_sch")
 				(comment
@@ -4256,12 +4256,12 @@
 		(comp
 			(ref "U1")
 			(value "MDBT50Q-1MV2")
-			(footprint "RF_Module:Raytac_MDBT50Q")
+			(footprint "ara:Raytac_MDBT50Q")
 			(fields
 				(field
 					(name "LCSC") "C5118826")
 				(field
-					(name "Footprint") "RF_Module:Raytac_MDBT50Q")
+					(name "Footprint") "ara:Raytac_MDBT50Q")
 				(field
 					(name "Datasheet")
 				)
@@ -4569,12 +4569,12 @@
 		(comp
 			(ref "U3")
 			(value "MAX17048G+T10")
-			(footprint "Package_DFN_QFN:TDFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.2mm")
+			(footprint "ara:TDFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.2mm")
 			(fields
 				(field
 					(name "LCSC") "C2682616")
 				(field
-					(name "Footprint") "Package_DFN_QFN:TDFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.2mm")
+					(name "Footprint") "ara:TDFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.2mm")
 				(field
 					(name "Datasheet")
 				)
@@ -5917,7 +5917,7 @@
 				(field
 					(name "Value") "MAX17048")
 				(field
-					(name "Footprint") "Package_DFN_QFN:TDFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.2mm")
+					(name "Footprint") "ara:TDFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.2mm")
 				(field
 					(name "Datasheet") "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX17048-MAX17049.pdf")
 				(field
@@ -5982,7 +5982,7 @@
 				(field
 					(name "Value") "MDBT50Q-1MV2")
 				(field
-					(name "Footprint") "RF_Module:Raytac_MDBT50Q")
+					(name "Footprint") "ara:Raytac_MDBT50Q")
 				(field
 					(name "Datasheet") "https://cdn.sparkfun.com/assets/4/7/4/3/8/_nRF52840__MDBT50Q-1MV2___MDBT50Q-P1MV2_Ver.K_spec.pdf")
 				(field

@@ -99,7 +99,7 @@ DIODE = "Diode_SMD:D_SOD-123"
 MOSFET = "Package_TO_SOT_SMD:SOT-323_SC-70"
 SWITCH = "ara:SKRTLAE010"
 USB_FP = "ara:TYPE-C_16PIN_2MD_073"
-GAUGE_FP = "Package_DFN_QFN:TDFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.2mm"
+GAUGE_FP = "ara:TDFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.2mm"
 MIC_FP = "ara:TDK_T5838_LGA-7_3.5x2.65mm"
 
 # Analog Devices MAX17048/MAX17049 rev. 7, Pin/Bump Descriptions, TDFN column.
@@ -129,7 +129,7 @@ SHIFT = local_ic("SN74AXC2T245", "U", SHIFT_FP,
 # Raytac MDBT50Q-1MV2 vK, §2.5. Numbers are module lands, not SoC balls.
 RAYTAC = ("https://cdn.sparkfun.com/assets/4/7/4/3/8/"
           "_nRF52840__MDBT50Q-1MV2___MDBT50Q-P1MV2_Ver.K_spec.pdf")
-MCU_FP = "RF_Module:Raytac_MDBT50Q"
+MCU_FP = "ara:Raytac_MDBT50Q"
 MODULE_PINS = (
     "GND GND P1.10 P1.11 P1.12 P1.13 P1.14 P1.15 P0.03 P0.29 P0.02 P0.31 P0.28 P0.30 "
     "GND P0.27 XL1 XL2 P0.26 P0.04 P0.05 P0.06 P0.07 P0.08 P1.08 P1.09 P0.11 VDD P0.12 "
@@ -436,10 +436,37 @@ def write_locating_peg_footprints():
         source = re.sub(r'\(pad "([^"]+)" smd roundrect\s+\(at ([\d.-]+) ([\d.-]+)\)'
                         r'\s+\(size [^)]*\)', trim, source)
         assert not any(changes.values()), (local, changes)
+        if local == SWITCH:
+            # Leave placement room beside SW2 while enclosing its tabs and body.
+            source = source.replace("-2.83", "-2.64").replace(" 2.83", " 2.64")
         (HERE / "ara.pretty" / f"{local_name}.kicad_mod").write_text(source)
 
 
+def write_module_footprint():
+    name = MCU_FP.split(":")[1]
+    source = (LIB / "footprints" / "RF_Module.pretty" / f"{name}.kicad_mod").read_text()
+    # The two antenna-end silk corners overhang the board.
+    source = re.sub(r'\(fp_line\s+\(start [^)]*\)\s+\(end [^)]*\).*?\n\t\)',
+                    lambda m: "" if '"F.SilkS"' in m[0] and "-7.85" in m[0] else m[0],
+                    source, flags=re.S)
+    (HERE / "ara.pretty" / f"{name}.kicad_mod").write_text(source)
+
+
+def write_gauge_footprint():
+    name = GAUGE_FP.split(":")[1]
+    source = (LIB / "footprints" / "Package_DFN_QFN.pretty" / f"{name}.kicad_mod").read_text()
+    # Offset the pin-1 triangle to clear the SW2 locating-hole mask opening.
+    old = ("(xy -0.99 -1.14)", "(xy -1.13 -1.33)", "(xy -0.85 -1.33)")
+    new = ("(xy -1.37 -1.06)", "(xy -1.51 -1.25)", "(xy -1.23 -1.25)")
+    for original, shifted in zip(old, new):
+        assert original in source
+        source = source.replace(original, shifted, 1)
+    (HERE / "ara.pretty" / f"{name}.kicad_mod").write_text(source)
+
+
 def write():
+    write_module_footprint()
+    write_gauge_footprint()
     write_mic_footprint()
     write_locating_peg_footprints()
     circuit()
@@ -462,7 +489,7 @@ def write():
         body.extend(render_symbol(item))
     schematic = f'''(kicad_sch (version 20260101) (generator gen_schematic)
       (uuid "{uid("sheet")}") (paper "A2")
-      (title_block (title "ARA") (rev "2"))
+      (title_block (title "ARA") (rev "2.1"))
       (lib_symbols {"\n".join(symbols)})
       {"\n".join(body)}
       (sheet_instances (path "/" (page "1"))))

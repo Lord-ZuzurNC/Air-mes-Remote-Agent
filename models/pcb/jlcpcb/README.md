@@ -1,4 +1,4 @@
-# ARA rev 2 JLCPCB assembly
+# ARA rev 2.1 JLCPCB assembly
 
 The fabrication data is in [gerbers/](gerbers/). Zip the contents of that directory for upload. Select a 79.95 × 29.30 mm four-layer, 1.0 mm board with the KiCad JLC7628 stack-up and 0.20 mm minimum via drills. The Excellon output includes separate plated and non-plated files. The FPC slot and two bezel post holes are drawn in the outline Gerber. The microphone acoustic hole is in the NPTH drill file.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes ara.kicad_pcb directly (no pcbnew / IPC API needed).
 
-Board coordinates = case CAD coordinates (models/case/ara_case.sc) + (OX, OY).
+Board coordinates = rev 2.1 case coordinates + (OX, OY).
 F.Cu is the component side, which faces the BACK of the device, so the board
 is drawn as seen from the back: CAD +X is right, CAD +Y is down.
 
@@ -16,112 +16,114 @@ from pathlib import Path
 LIB = Path("/usr/share/kicad/footprints")
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "ara.kicad_pcb"
-OX, OY = 100.0, 100.0  # CAD origin (case centre) on the sheet
+OX, OY = 97.5, 100.0  # CAD origin (case centre) on the sheet
 
-# --- geometry shared with the case model (same numbers as its parameters) ---
-C = 43.4                                      # cav_l / 2
-PCB_X0, PCB_X1, PCB_HW = -C + 0.25, 36.8, 14.65  # outline, half width
+# --- rev 2.1 case envelopes ---
+C = 40.9                                      # cav_l / 2
+PCB_X0, PCB_X1, PCB_HW = -C + 0.25, 39.3, 14.65  # outline, half width
 FPC_Y = 0.2                                   # display tail centre (panel drawing: 8.15 + 6.25 from the pin-1 edge)
 PANEL_X0 = -C + 6.0                           # display bottom end (fpc_fold)
 SLOT = (PANEL_X0 - 2.2, FPC_Y - 7.0, PANEL_X0 + 0.5, FPC_Y + 7.0)  # tail drops through here to J3
 J3_MOUTH = PANEL_X0 + 5.7                     # fpc_run
 TAIL = (SLOT[2], FPC_Y - 6.25, J3_MOUTH - 0.5, FPC_Y + 6.25)  # tail runs 1.0-1.3 mm under the board, slot to J3 courtyard
-POSTS, POST_R = [(-C + 3.5, 11.5), (-C + 3.5, -11.5)], 2.2  # bezel screw posts pass through
+POSTS, POST_R = [(-C + 3.5, 10.5), (-C + 3.5, -10.5)], 2.2  # bezel screw posts pass through
+BOSS_R = 3.3                                  # Ø6.0 boss plus 0.3 mm radial clearance
+BOSS_HEIGHT_LIMIT = 1.5                       # boss stops 1.8 mm below F.Cu
 LEDGE_Y = 13.7                                # |y| beyond this rests on the shell ledge
-BATT = (-13.2, -10.0, 16.8, 10.0)             # 0.3 mm under the board: no parts
+BATT = (-10.7, -10.0, 19.3, 10.0)             # 0.3 mm under the board: no parts
 BATT_PCM = 2.0                                # kept clear below z 5.6 past the cell's -X end (protection board, leads)
 SPK = (-C + 5.8, -10.0, -C + 19.8, 10.0)      # on the case floor, 4.1 mm under the board
 DISP = (PANEL_X0, -14.6, PANEL_X0 + 59.2, 14.6)  # other side of the board
 ANT_X0 = PCB_X1 - 3.75                       # all-layer radio keep-out across the board
 SWD_PADS = {"TP3", "TP4", "TP5", "TP6", "TP7"}
-PLUG = (-23.1, 0.3, -15.2, 3.5)               # mated JST-PH plug and lead bend, from J2's courtyard (mouth at y 4.2) down
+PLUG = (-20.6, 0.3, -12.7, 3.5)               # mated JST-PH plug and lead bend, from J2's courtyard (mouth at y 4.2) down
 
 # Ref -> case X, Y, KiCad CCW rotation. The netlist supplies all electrical data.
 PARTS = {
     # Mechanical datums: module antenna base, acoustic port, connector mouths, wall buttons.
     "U1": (PCB_X1 - 7.75, 0, 270),
     "MK1": (-C + 2.025, 0, 270),
-    "J1": (-18.75, -15.9 + 3.675, 180),
-    "J2": (-19.15, 8.6, 180),
+    "J1": (-16.25, -15.9 + 3.675, 180),
+    "J2": (-16.65, 8.6, 180),
     "J3": (J3_MOUTH + 4.4, FPC_Y, 270),
     "TP1": (-C + 2.025, 7.1, 0),
-    "TP2": (-C + 2.025, -7.25, 0),
+    "TP2": (-39.4, -7.25, 0),
     "SW1": (8, 12.55, 0),
     "SW2": (-8, 12.55, 0),
     "SW3": (8, -12.55, 180),
     "SW4": (-8, -12.55, 180),
-    # Charger and gauge between the USB-C and battery connectors.
-    "R4": (-17.7, -6.9, 180),
-    "R5": (-20.7, -6.9, 180),
-    "U2": (-17.4, -3.22, 180),
-    "R6": (-14.19, 3.0, 0),
-    "C18": (-15.08, -6.69, 180),
-    "C19": (-22.7, -5.7, 180),
-    "U3": (-12.15, 11.8, 90),
-    "C20": (-13.95, 10.75, 90),
-    "R7": (-13.9, 8.85, 90),
-    "R8": (-14.0, 12.76, 270),
+    # Charger beside USB-C and fuel gauge beside SW2.
+    "R4": (-15.2, -6.9, 180),
+    "R5": (-18.2, -6.9, 180),
+    "U2": (-14.9, -3.22, 180),
+    "R6": (-11.69, 3.0, 0),
+    "C18": (-12.58, -6.69, 180),
+    "C19": (-20.2, -5.7, 180),
+    "U3": (-4.10, 11.8, 90),
+    "C20": (-2.28, 10.92, 90),
+    "R7": (-11.4, 8.85, 90),
+    "R8": (-11.45, 6.9, 270),
     # Latch in the strip alongside SW1.
-    "U5": (1.65, 11.88, 0),
-    "C21": (-1.43, 10.62, 180),
-    "C22": (4.44, 10.92, 90),
-    "D4": (13.33, 11.3, 0),
-    "D5": (-2.81, 12.51, 180),
-    "Q2": (17.25, 11.3, 0),
-    "R9": (4.43, 12.77, 270),
-    "R10": (13.8, 13.1, 180),
-    "R11": (-3.74, 10.57, 0),
+    "U5": (2.6, 11.88, 0),
+    "C21": (-0.55, 11.51, 180),
+    "C22": (-2.38, 12.75, 90),
+    "D4": (15.83, 11.3, 0),
+    "D5": (1.5, -12, 180),
+    "Q2": (19.75, 11.3, 0),
+    "R9": (-0.57, 12.53, 180),
+    "R10": (16.3, 13.1, 180),
+    "R11": (-0.75, 10.53, 0),
     # Module bypass and crystal directly beyond the non-antenna end.
-    "Y1": (19.55, -3.0, 90),
-    "C16": (17.45, -4.65, 90),
-    "C17": (17.45, -1.35, 270),
-    "C14": (19.95, 2.82, 90),
-    "C15": (20.1, 0.3, 90),
-    "C13": (19.95, 5.35, 90),
-    "R16": (22.88, 7.0, 90),
-    "R17": (24.0, 7.0, 90),
+    "Y1": (22.05, -3.0, 90),
+    "C16": (19.95, -4.65, 90),
+    "C17": (19.95, -1.35, 270),
+    "C14": (22.45, 2.82, 90),
+    "C15": (22.6, 0.3, 90),
+    "C13": (22.45, 5.35, 90),
+    "R16": (25.38, 7.0, 90),
+    "R17": (26.5, 7.0, 90),
     # Probe row on the display side. Reachable before fitting the display.
-    "TP3": (20.5, 10.3, 0),
-    "TP4": (23.04, 10.3, 0),
-    "TP5": (25.58, 10.3, 0),
-    "TP6": (28.12, 10.3, 0),
-    "TP7": (30.66, 10.3, 0),
+    "TP3": (23, 10.3, 0),
+    "TP4": (25.54, 10.3, 0),
+    "TP5": (28.08, 10.3, 0),
+    "TP6": (30.62, 10.3, 0),
+    "TP7": (33.16, 10.3, 0),
     # PDM and speaker circuitry around the bottom end of the board.
-    "U6": (-35.25, -10.35, 0),
-    "U7": (-41.38, -4.56, 90),
-    "U8": (-41.35, 4.05, 270),
-    "C23": (-40.14, -2.22, 90),
-    "C26": (-36.4, -12.7, 180),
-    "C27": (-34.4, -12.7, 0),
-    "C28": (-42.0, -1.9, 180),
-    "C29": (-39.6, -7.9, 90),
-    "C30": (-42.63, 9.35, 90),
-    "C31": (-42.63, 11.30, 90),
-    "R14": (24, -7.5, 90),
-    "R15": (22, -7.5, 90),
-    "U4": (-30.9, -11.35, 90),
-    "C24": (-27.95, -12.15, 270),
-    "C25": (-25.78, -9.52, 180),
-    "R12": (-27.66, -9.83, 180),
-    "R13": (-23.3, -6.9, 180),
+    "U6": (-32.75, -10.35, 0),
+    "U7": (-38.88, -4.56, 90),
+    "U8": (-38.85, 4.05, 270),
+    "C23": (-37.64, -2.22, 90),
+    "C26": (-33.9, -12.7, 180),
+    "C27": (-31.9, -12.7, 0),
+    "C28": (-39.5, -1.9, 180),
+    "C29": (-37.63, -7.33, 90),
+    "C30": (-40.13, 9.35, 90),
+    "C31": (-40.13, 11.30, 90),
+    "R14": (26.5, -7.5, 90),
+    "R15": (24.5, -7.5, 90),
+    "U4": (-28.4, -11.35, 90),
+    "C24": (-25.45, -12.15, 270),
+    "C25": (-23.28, -9.52, 180),
+    "R12": (-25.16, -9.83, 180),
+    "R13": (-20.8, -6.9, 180),
     # E-paper converter: SW pads face the space between L1 and Q1.
-    "L1": (-35.08, 11.42, 0),
-    "Q1": (-30.98, 10.43, 180),
-    "C3": (-30.95, 12.38, 0),
-    "D3": (-26.14, 10.41, 180),
-    "D2": (-34.55, 7.68, 180),
-    "D1": (-26.14, 12.78, 0),
-    "R1": (-28.97, 12.23, 270),
-    "R2": (-28.97, 10.3, 270),
-    "C4": (-38.55, 8.2, 180),
-    "C2": (-14.4, 1.0, 90),
-    "C5": (-22.7, -2.61, 180),
-    "C6": (-22.75, -1.03, 180),
-    "C7": (-33.8, -7.06, 180),
-    "C9": (-25.72, -11.13, 180),
-    "C10": (-37.0, -7.7, 180),
-    "C11": (-22.7, -4.16, 180),
-    "C12": (-25.72, -12.68, 180),
+    "L1": (-31.47, 11.51, 0),
+    "Q1": (-27.46, 10.43, 180),
+    "C3": (-27.44, 12.38, 0),
+    "D3": (-23.64, 10.41, 180),
+    "D2": (-32.05, 7.68, 180),
+    "D1": (-23.6, 12.78, 0),
+    "R1": (-36.35, 7.75, 0),
+    "R2": (-34.9, 8.27, 90),
+    "C4": (-35.51, 13.22, 180),
+    "C2": (-11.9, 1.0, 90),
+    "C5": (-20.2, -2.61, 180),
+    "C6": (-20.25, -1.03, 180),
+    "C7": (-31.3, -7.06, 180),
+    "C9": (-23.22, -11.13, 180),
+    "C10": (-34.5, -7.7, 180),
+    "C11": (-20.2, -4.16, 180),
+    "C12": (-23.22, -12.68, 180),
 }
 
 
@@ -261,9 +263,6 @@ def embed(ref, footprint, x, y, deg, value, path, custom, properties, nets):
             at[3:] = [f"{angle % 360:g}"]
         if side == "B" and kind in {"property", "fp_text"}:
             field(item, "effects").append(["justify", "mirror"])
-        if ref == "U1" and kind == "fp_line" and field(item, "layer") == ["layer", '"F.SilkS"']:
-            if min(float(field(item, key)[2]) for key in ("start", "end")) < -7.5:
-                continue
         if kind == "property" and atom(item[1]) in {"Reference", "Value"}:
             item[2] = quote(ref if atom(item[1]) == "Reference" else value)
             field(item, "layer")[1] = quote(side + ".Fab")
@@ -307,6 +306,16 @@ def hole(i, x, y, r):
             f' (stroke (width 0.1) (type default)) (fill no) (layer "Edge.Cuts") (uuid "{uid(f"post{i}")}"))')
 
 
+def point_box_distance(box, x, y):
+    x0, y0, x1, y1 = box
+    return math.hypot(max(x0 - x, x - x1, 0), max(y0 - y, y - y1, 0))
+
+
+def boss_guide(i, x, y):
+    return (f'\t(gr_circle (center {OX + x:.4f} {OY + y:.4f}) (end {OX + x + BOSS_R:.4f} {OY + y:.4f})'
+            f' (stroke (width 0.1) (type dash)) (fill no) (layer "Dwgs.User") (uuid "{uid(f"boss{i}")}"))')
+
+
 def note_rect(tag, r, label):
     x0, y0, x1, y1 = r
     return (f'\t(gr_rect (start {OX + x0:.4f} {OY + y0:.4f}) (end {OX + x1:.4f} {OY + y1:.4f})'
@@ -342,7 +351,7 @@ HEADER = '''(kicad_pcb
 \t(generator_version "10.0")
 \t(general (thickness 1.0) (legacy_teardrops no))
 \t(paper "A4")
-\t(title_block (title "ARA rev 2 - 79.95 x 29.3") (comment 1 "F.Cu: components and routing, faces the back of the device")
+\t(title_block (title "ARA rev 2.1 - 79.95 x 29.3") (comment 1 "F.Cu: components and routing, faces the back of the device")
 \t\t(comment 2 "In1.Cu: GND plane / In2.Cu: power and routing / B.Cu: routing")
 \t\t(comment 3 "JLCPCB 1.0 mm JLC7628: limits in ara.kicad_pro and ara.kicad_dru"))
 \t(layers
@@ -393,6 +402,7 @@ def main():
 
     body = [HEADER, *blocks, edge("edge", outline), edge("slot", rect_pts(SLOT)),
             *(hole(i, x, y, POST_R) for i, (x, y) in enumerate(POSTS)),
+            *(boss_guide(i, x, y) for i, (x, y) in enumerate(POSTS)),
             *swd_labels(),
             note_rect("batt", BATT, "BATTERY 30x20x7 (0.3 under board)"),
             note_rect("tail", TAIL, "FPC TAIL (under board)"),
@@ -424,26 +434,43 @@ def main():
         for r in boxes[ref]:
             for other, q in obstacles:
                 assert not overlaps(r, q), f"Courtyard overlap: {ref} {r} vs {other} {q}"
-            for px, py in POSTS:
-                nx, ny = max(r[0], min(px, r[2])), max(r[1], min(py, r[3]))
-                assert math.hypot(nx - px, ny - py) >= POST_R, f"{ref} overlaps post hole at {(px, py)}"
             if ref not in {"J1", "U1", "SW1", "SW2", "SW3", "SW4"}:
                 assert PCB_X0 <= r[0] and r[2] <= PCB_X1, (ref, r)
-                # D1's courtyard margin extends over the ledge. Its 1.8 mm body clears it.
-                max_y = PARTS[ref][1] + 0.9 if ref == "D1" else max(-r[1], r[3])
+                # These courtyard margins extend beyond the bodies at the ledge.
+                body_half_y = {"C4": 0.475, "D1": 0.9, "L1": 2.1}.get(ref)
+                max_y = abs(PARTS[ref][1]) + body_half_y if body_half_y else max(-r[1], r[3])
                 assert max_y <= LEDGE_Y, (ref, r)
     # Heights in case README Stack/Layout and the package envelopes in SCHEMATIC.md.
     # The JST body, unlike its solder/assembly courtyard, stops short of the speaker.
     j2_x, j2_y, j2_angle = PARTS["J2"]
     assert j2_angle == 180
     j2_body = (j2_x - 3.95, j2_y - 4.4, j2_x + 3.95, j2_y + 3.2)
-    height = {"J1": 3.16, "J2": 5.5, "J3": 2.0, "L1": 3.0, "U1": 2.29,
+    l1_x, l1_y, l1_angle = PARTS["L1"]
+    assert l1_angle == 0
+    l1_body = (l1_x - 2.1, l1_y - 2.1, l1_x + 2.1, l1_y + 2.1)
+    bodies = {"J2": [j2_body], "L1": [l1_body]}
+    height = {"U6": 1.4, "J1": 3.16, "J2": 5.5, "J3": 2.0, "L1": 3.0, "U1": 2.29,
               **dict.fromkeys(("SW1", "SW2", "SW3", "SW4"), 3.3)}
     pcm = (BATT[0] - BATT_PCM, BATT[1], BATT[0], BATT[3])
     for ref, rectangles in boxes.items():
-        # Remaining SMD parts, including the SOIC charger, fit in a 2 mm envelope.
-        for r in [j2_body] if ref == "J2" else rectangles:
-            h = height.get(ref, 2.0)
+        # Capacitors, resistors and test pads are below the boss height limit.
+        # Treat other packages as tall unless their height is listed explicitly.
+        h = height.get(ref, BOSS_HEIGHT_LIMIT if ref.startswith(("C", "R", "TP")) else 2.0)
+        x, y, _ = PARTS[ref]
+        # These courtyards include workspace beyond the pads at a post hole.
+        # KiCad DRC checks the full copper-to-edge clearance.
+        pad_half_size = {"TP1": (0.75, 0.75), "TP2": (0.75, 0.75), "C4": (1.225, 0.475)}
+        hole_boxes = rectangles
+        if ref in pad_half_size:
+            dx, dy = pad_half_size[ref]
+            hole_boxes = [(x - dx, y - dy, x + dx, y + dy)]
+        for px, py in POSTS:
+            for r in hole_boxes:
+                assert point_box_distance(r, px, py) >= POST_R, f"{ref} overlaps post hole at {(px, py)}"
+        for r in bodies.get(ref, rectangles):
+            if ref not in SWD_PADS and h > BOSS_HEIGHT_LIMIT:
+                for px, py in POSTS:
+                    assert point_box_distance(r, px, py) >= BOSS_R, f"{ref} overlaps insert boss at {(px, py)}"
             assert not overlaps(r, SPK) or h <= 3.7, f"{ref} exceeds 4.1 mm speaker gap minus 0.4 mm"
             assert not overlaps(r, pcm) or h <= 3.3, f"{ref} exceeds lead-end clearance"
             assert h <= 7.3, f"{ref} exceeds floor clearance"
@@ -458,14 +485,15 @@ def main():
                     or any(math.hypot(x - px, y - py) < POST_R for px, py in POSTS)):
                 continue
             free += 1
-            free_tall += not inside(SPK, x, y)
+            free_tall += (not inside(SPK, x, y)
+                          and all(math.hypot(x - px, y - py) >= BOSS_R for px, py in POSTS))
     board = ((PCB_X1 - PCB_X0) * 2 * PCB_HW
              - (SLOT[2] - SLOT[0]) * (SLOT[3] - SLOT[1]) - len(POSTS) * math.pi * POST_R**2)
     for ref, rectangles in boxes.items():
         for r in rectangles:
             print(f"{ref:4s} courtyard CAD x {r[0]:7.2f}..{r[2]:7.2f}  y {r[1]:7.2f}..{r[3]:7.2f}")
     print(f"board area            {board:8.1f} mm2")
-    print(f"free placement area   {free / 100:8.1f} mm2 (of which {free_tall / 100:.1f} mm2 not over the speaker)")
+    print(f"free placement area   {free / 100:8.1f} mm2 (of which {free_tall / 100:.1f} mm2 outside the speaker and boss envelopes)")
     print("wrote", OUT.name)
 
 

@@ -1,46 +1,47 @@
-# ARA — case (bottom shell + screen bezel + button caps) — v0
+# ARA — case (bottom shell + screen bezel + button caps) — v0.2
 
-**2026-12-18 (PCB rev 2, nRF52840):** `G_Module` and `G_Antenna` now stand in for the Raytac
-MDBT50Q-1MV2 (10.5 × 15.5 × 2.2 mm, centred at X 29.05, chip antenna X 33.05 → 36.8, flush with
-the PCB edge); parameters `nrf_cx`, `nrf_l`, `nrf_w`, `nrf_h`, `nrf_ant`. The old `mod_*`/`ant_*`
-parameters still set the PCB length, the battery position and the cavity length, so nothing else
-moved. Shell and bezel are unchanged (same volumes); `inspect.clearance` over the 29 bodies: no
-overlap. The other rev 2 changes are flat pads (SWD row, speaker pads) or 0402 parts with no stand-in.
-The rev 1 antenna overhung the PCB by 6 mm; rev 2 leaves 6.6 mm of empty cavity past the PCB edge.
+**2026-12-18 (PCB rev 2.1, nRF52840).** The case is 5 mm shorter than
+the 90.8 mm v0.1 case. The Raytac MDBT50Q-1MV2 antenna ends flush with
+the rev 2.1 board. From v0.1 to v0.2, `ant_l` drops from 6 to 0 mm and
+`mod_l` from 25.5 to 19.5 mm. `ant_gap`
+grows from 0.6 to 1.6 mm past the PCB's +X edge for the bezel hooks.
+For the same board point, new case X = old case X + 2.5 mm. The
+stand-ins follow PCB rev 2.1. The Raytac stand-ins use `nrf_cx`,
+`nrf_l`, `nrf_w`, `nrf_h` and `nrf_ant`. See the [PCB rev 2.1 layout](../pcb/README.md).
 
-**Heat-set inserts: do not fit at the current posts.** An M2 insert needs a Ø3.2 hole in a boss of
-about Ø6. Around each post (X −39.9, Y ±11.5) the boss is pinched by the PCB ledge (Y 13.7), the
-speaker (X −37.6) and L1 on the board (X −37.08), which leaves 0.4–0.6 mm of wall. Until the posts
-move, the case keeps the Ø1.7 mm pilot that M2 × 8 mm machine screws (e.g. Multicomp Pro `MP007336`)
-tap into.
+**Heat-set inserts.** The two bezel posts are at X −37.4, Y ±10.5 mm
+(Y ±11.5 mm in v0.1). Each Ø6 mm boss runs from z = 3.1 to 7.1 mm.
+A Ø3.2 mm hole, 3.6 mm deep, leaves 1.4 mm of radial wall. The design
+takes an M2 × 3 mm brass heat-set insert with OD ≈ 3.6 mm, such as the
+Ruthex M2×3 class. Check the chosen insert in a print. See
+**Assembly and retention** for screw clearance and **Margins** for the
+gaps around the bosses.
 
-**Status: geometry built and overlap-checked, not printed, not fit-tested.**
-**v0.1 (2026-12-12):** stand-ins follow the rev 1 routed board; mic chimney, battery and speaker
-ribs added. See **Rev 1 board update** for battery and panel measurements.
-Rectangular, 90.8 × 33.8 × 12.5 mm assembled, 35.8 mm across the button
-caps. Three printable parts (shell, bezel, one button cap printed four
-times) and 23 component ghosts in one SolidCraft design;
-`inspect.clearance` over all 29 bodies reports no overlap. See
-**Original blockers** for the issues identified before printing.
+**Status — geometry built and overlap-checked. Printing and fit tests
+are pending.** Rectangular, 85.8 × 33.8 × 12.5 mm assembled, 35.8 mm
+across the button caps. Three printable parts (shell, bezel and one cap
+shape printed four times) and 23 component ghosts in one SolidCraft
+design. The 1 mm clearance check covered all 29 bodies and found zero
+overlaps.
 
-![iso view](ara_case_iso.png)
+The PNG renders below are from v0.1 and are stale. The iso view shows the
+right long wall with the USB-C opening and two button caps. The back view
+shows the speaker grille and the two screws at the bottom end.
 
-The iso view shows the right long wall (USB-C opening, two button caps)
-with the top end toward the lower right. Back face (top end to the right,
-speaker grille and the two screws at the bottom end):
+![v0.1 iso view](ara_case_iso.png)
 
-![back view](ara_case_back.png)
+![v0.1 back view](ara_case_back.png)
 
 ## Files
 
 | File                                    | Content                                                                                         |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `ara_case.sc`                           | SolidCraft source: parameters, shell, bezel, the four caps (`ButtonCap1`–`4`), all ghosts (`G_*`) |
-| `ara_bottom_shell.stl`                  | Bottom shell, as modelled (Z up, back face on the bed)                                          |
-| `ara_bezel.stl`                         | Screen bezel with its posts, hooks and panel stops, as modelled (flip to print front-face down) |
-| `ara_button_cap.stl`                    | Button cap, as modelled (prints as it lies, no support); one shape, print 4                     |
-| `ara_case_assembly.step`                | All 29 bodies, for import into other CAD                                                        |
-| `ara_case_iso.png`, `ara_case_back.png` | Renders of the current model                                                                    |
+| `ara_bottom_shell.stl`                  | Bottom shell re-exported for v0.2 (Z up, back face on the bed)                                    |
+| `ara_bezel.stl`                         | Bezel re-exported for v0.2 (flip to print front-face down)                                       |
+| `ara_button_cap.stl`                    | Button cap from v0.1 (prints as it lies, no support), one shape to print four times               |
+| `ara_case_assembly.step`                | All 29 bodies re-exported for v0.2, for import into other CAD                                     |
+| `ara_case_iso.png`, `ara_case_back.png` | Historical v0.1 renders (stale)                                                                  |
 
 ## Axes and orientation words
 
@@ -49,7 +50,7 @@ Model axes: X along the length, Y across the width, Z from the back face
 
 | Word                  | Meaning in the model                            | What is there                                          |
 | --------------------- | ----------------------------------------------- | ------------------------------------------------------ |
-| **top** (end)         | **+X**, the end with the two plastic hooks      | Antenna, hooks. No metal.                              |
+| **top** (end)         | **+X**, the end with the two plastic hooks      | Raytac chip antenna and printed hooks.                              |
 | **bottom** (end)      | **−X**, the end with the two screws             | Screws and posts, speaker, mic port, display FPC fold. |
 | **back face**         | z = 0                                           | Speaker grille, screw heads.                           |
 | **top plate**         | the bezel, +Z                                   | Screen side.                                           |
@@ -65,8 +66,9 @@ is then at the bottom.
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 0 → 1.6     | back wall (`floor_t`), speaker grille; locally 0 → 3.0 under the two screws                                                                            |
 | 1.6 → 8.55  | battery (6.95); speaker (2.1 → 5.3, on a 0.5 gasket) at the bottom end                                                                                             |
+| 3.1 → 7.1   | heat-set insert bosses at the bottom end                                                                                                             |
 | 8.55 → 8.9  | gap battery → PCB (`batt_gap` 0.35)                                                                                                                    |
-| 8.9 → 9.9   | PCB (`pcb_t` 1.0), every component on its back-facing side; tallest: JST-PH header 3.4 → 8.9, switches 5.6 → 8.9, USB-C 5.74 → 8.9, module 5.8 → 8.9, inductor L1 5.9 → 8.9 |
+| 8.9 → 9.9   | PCB (`pcb_t` 1.0), every component on its back-facing side; tallest: JST-PH header 3.4 → 8.9, switches 5.6 → 8.9, USB-C 5.74 → 8.9, Raytac module 6.7 → 8.9, inductor L1 5.9 → 8.9 |
 | 9.9 → 10.22 | foam pad, compressed (`disp_gap` 0.32)                                                                                                                 |
 | 10.22 → 11.3 | display panel (1.08)                                                                                                                                  |
 | 11.3 → 12.5 | bezel (`bezel_t` 1.2), flush with the shell rim; its underside bears on the panel border (`top_gap` 0)                                                 |
@@ -78,54 +80,50 @@ into a rabbet in the rim: 1.0 mm outer lip (`lip`), 0.15 mm fit per side
 
 ## Layout (XY)
 
-Length is set by one sum, all named parameters:
+Length is set by one sum, all named parameters.
 
-`cav_l = fpc_fold 6.0 + disp_l 59.2 + ant_keepout 15.0 + ant_l 6.0 + ant_gap 0.6 = 86.8`,
-`L = cav_l + 2·wall = 90.8`. Width: `W = disp_w 29.2 + 2·fit 0.3 + 2·wall 2.0 = 33.8`.
+`cav_l = fpc_fold 6.0 + disp_l 59.2 + ant_keepout 15.0 + ant_l 0 + ant_gap 1.6 = 81.8`,
+`L = cav_l + 2·wall = 85.8`. The width is `W = disp_w 29.2 + 2·fit 0.3 + 2·wall 2.0 = 33.8`.
 
 `fpc_fold = post_clear 1.5 + post_d 4.0 + 0.5 = 6.0` is the strip between
-the bottom end wall and the panel. With the USB-C on a long wall it is no
-longer set by the receptacle but by the two bezel posts, which stand in
-that strip because the panel fills the full width everywhere else and the
-top end must stay metal-free. 87.8 mm (`fpc_fold` 3.0, the FPC fold alone)
-is not reachable with Ø4.0 posts for M2 screws at the bottom end: the
-posts need 1.5 mm to the end wall to swing in (see **Assembly**), their
-own 4.0 mm, and 0.5 mm to the panel.
+the bottom end wall and the panel. It houses the FPC fold and the two
+bezel posts. The PCB coordinate mapping is board = case + (97.5, 100) mm.
+The table uses case coordinates.
 
-That strip also sets the board area. The floor is used end to end —
-posts 5.8, speaker 14.0, a 9.9 mm zone for the tall parts, battery 30.0,
-0.5, module and antenna 25.5, 0.6 — so every millimetre taken off
-`fpc_fold` comes out of the 9.9 mm zone (`models/pcb/README.md`, *Margins*).
-At 6.0 that zone is full.
-
-| Item                           | X range            | Y range             | Note                                                                                             |
-| ------------------------------ | ------------------ | ------------------- | ------------------------------------------------------------------------------------------------ |
-| PCB                            | −43.15 → 36.8      | ±14.65              | one slot and two post holes, below                                                               |
-| Display outline                | −37.4 → 21.8       | ±14.6               | FPC end at −X (bottom)                                                                           |
-| Display active area            | −29.45 → 19.10     | ±11.85              | from the panel drawing, see **Display window**                                                   |
-| Bezel window                   | −29.95 → 19.60     | ±12.35              | active area + 0.5 margin                                                                         |
-| nRF52840 module body (rev 2)   | 21.3 → 33.05       | ±5.25               | on the PCB back side                                                                             |
-| Antenna (rev 2)                | 33.05 → 36.8       | ±5.25               | end of the module, flush with the PCB edge; copper-free on all layers                            |
-| Battery                        | −13.2 → 16.8       | ±10.0               | on the floor; nothing can sit on the PCB above it                                                |
-| Battery lead end (`G_BattPCM`) | −15.2 → −13.2      | ±10.0               | allowance, z 1.6 → 5.6 only; see Blocking 1                                                      |
-| Speaker                        | −37.6 → −23.6      | ±10.0               | on the floor, 20 mm side along Y; grille 3 × 5 holes Ø1.5, pitch 3.0, centred under it           |
-| USB-C                          | −23.22 → −14.28    | −15.9 → −8.55       | right wall, under the PCB, z 5.74 → 8.9; mouth 1.0 mm behind the wall's outer face (`usb_recess`) |
-| FPC slot in the PCB            | −39.6 → −36.9      | −6.8 → 7.2          | `fpc_slot` 2.7 × `fpc_slot_w` 14.0, centred on the tail                                          |
-| FPC connector                  | −31.7 → −26.1      | −7.35 → 7.75        | PCB back side, mouth toward the slot, 5.7 mm inboard of the panel end (`fpc_run`)                |
-| JST-PH header                  | −23.1 → −15.2      | 4.2 → 11.8          | mouth toward −Y                                                                                  |
-| Inductor L1 (`G_L1`)           | −37.08 → −33.08    | 9.42 → 13.42        | the one display-boost part taller than 1.35 mm                                                   |
-| Bezel posts / screws           | x = −39.9          | y = ±11.5           | Ø4.0 posts through Ø4.4 PCB holes                                                                |
-| Bezel hooks                    | at the +X end wall | 6 → 12 on each side | plastic only                                                                                     |
-| Buttons                        | centred at x = ±8  | both long walls     | openings 5.2 × 3.6 mm, z 5.4 → 9.0; behind the outer 1.0 mm of wall a 7.0 mm wide flange pocket  |
-| Switches                       | ±5.75 → ±10.25     | ±11.2 → ±14.59      | PCB back side, z 5.6 → 8.9 (`sw_h` 3.3), stem toward the wall; beside the battery, not above it  |
-| Mic port                       | x = −41.375        | y = 0               | Ø1.0 through the bezel and a Ø3.0 chimney down to 0.5 mm above the PCB (gasket)                 |
+| Item                            | X range (mm)       | Y range (mm)        | Note                                                                   |
+| ------------------------------- | ------------------ | ------------------- | ---------------------------------------------------------------------- |
+| PCB                             | −40.65 → 39.3      | ±14.65              | One slot and two post holes                                            |
+| Display outline                 | −34.9 → 24.3       | ±14.6               | FPC end at −X                                                          |
+| Display active area             | −26.95 → 21.60     | ±11.85              | From the panel drawing, see **Display window**                         |
+| Bezel window                    | −27.45 → 22.10     | ±12.35              | Active area + 0.5 mm margin                                            |
+| Raytac module body (`G_Module`) | 23.8 → 35.55       | ±5.25               | z 6.7 → 8.9                                                            |
+| Raytac antenna (`G_Antenna`)    | 35.55 → 39.3       | ±5.25               | z 6.7 → 8.9, flush with the PCB’s +X edge                              |
+| Battery                         | −10.7 → 19.3       | ±9.75               | On the floor, z 1.6 → 8.55                                             |
+| Battery lead end (`G_BattPCM`)  | −12.7 → −10.7      | ±9.75               | Allowance, z 1.6 → 5.6                                                 |
+| Speaker (`G_Speaker`)           | −35.1 → −21.1      | ±10.0               | 20 × 14 × 3.2 mm, 4 mm corner radii per the Same Sky CDS-20144 drawing |
+| USB-C (`G_USB`)                 | −20.72 → −11.78    | −15.9 → −8.55       | Right wall, z 5.74 → 8.9; mouth recessed 1.0 mm                        |
+| FPC slot in the PCB             | −37.10 → −34.40    | −6.8 → 7.2          | `fpc_slot` 2.7 × `fpc_slot_w` 14.0, centred on the tail                |
+| FPC connector (`G_FPC`)         | −29.2 → −23.6      | −7.35 → 7.75        | Mouth toward the slot, 5.7 mm inboard of the panel end                 |
+| JST-PH header J2 (`G_JST`)      | −20.6 → −12.7      | 4.2 → 11.8          | Mouth toward −Y, z 3.4 → 8.9                                           |
+| TP4056 (`G_TP4056`)             | −17.9 → −11.9      | −5.67 → −0.77       | z 7.15 → 8.9                                                           |
+| MAX98357A (`G_MAX98357A`)       | −29.9 → −26.9      | −12.85 → −9.85      | z 8.15 → 8.9                                                           |
+| MAX17048 (`G_MAX17048`)         | −5.1 → −3.1        | 10.8 → 12.8         | z 8.15 → 8.9                                                           |
+| AP2112K (`G_AP2112K`)           | 1.2 → 4            | 10.43 → 13.33       | z 7.45 → 8.9                                                           |
+| Inductor L1 (`G_L1`)            | −33.47 → −29.47    | 9.51 → 13.51        | z 5.9 → 8.9                                                            |
+| Bezel posts / screws            | x = −37.4          | y = ±10.5           | Ø4.0 posts through Ø4.4 PCB holes, Ø6 bosses below the PCB             |
+| Bezel hooks                     | At the +X end wall | 6 → 12 on each side | Printed plastic                                                        |
+| Buttons                         | Centred at x = ±8  | Both long walls     | 5.2 × 3.6 mm openings, z 5.4 → 9.0; 7.0 mm wide flange pockets         |
+| Switches                        | ±5.75 → ±10.25     | ±11.2 → ±14.59      | PCB back side, z 5.6 → 8.9, stem toward the wall                       |
+| Mic port                        | x = −38.875        | y = 0               | Ø1.0 through the bezel; Ø3.0 chimney down to 0.5 mm above the PCB      |
+| Microphone (`G_Mic`)            | −40.2 → −37.55     | −1.04 → 2.46        | z 7.92 → 8.9                                                           |
 
 **Battery access:** by full split — two screws out, shell off, unplug the
 JST-PH from the PCB's back side.
 
 ## Rev 1 board update
 
-Stand-ins moved to the [routed rev 1 board](../pcb/README.md#rev-1-placement-changes):
+**Historical — case v0.1 / PCB rev 1.** These stand-in positions preceded
+the [rev 2.1 board placement changes](../pcb/README.md#placement-changes-from-rev-1).
 
 | Ghost          | Part                              | New box (x, y, z mm)                              |
 | -------------- | --------------------------------- | ------------------------------------------------- |
@@ -159,8 +157,7 @@ Added:
 | Battery EEMB LP702030, 3.7 V 350 mAh, JST-PH 2-pin lead | 30.60 overall (kapton/PCM end included) × 19.46 × 6.95 | `batt_l` 30 + 2.0 lead-end allowance, `batt_w` 19.5, `batt_h` 6.95 |
 | Panel Good Display GDEY0213B74 (label "…B74-C2"), FPC-A002 tail | 59.22 × 29.21 × 1.08 | `disp_l` 59.2, `disp_w` 29.2, `disp_t` 1.08 |
 
-The panel is the one whose drawing the model already used, so window, active area and tail
-position stand. The tail's gold contacts are on the panel's front face; after the U-fold down
+The measurements confirm the panel outline, active area and tail geometry used in the model. The tail's gold contacts are on the panel's front face; after the U-fold down
 through the slot and back under the board they face away from the PCB, which is what the
 top-contact FH12A wants. Pin 1 is on the +Y side, as modelled. Peel the red tab (protective film)
 before assembly.
@@ -169,10 +166,10 @@ The stack keeps its height: the thicker panel takes 0.08 mm from the foam (`disp
 0.32) and the thinner battery gives it back (`batt_gap` 0.30 → 0.35). The battery ribs follow
 `batt_w`; side play is 0.32 mm per side.
 
-Still open: **swelling allowance**: 0.35 mm battery → PCB is about 5 % of the pack's thickness; a
-Li-Po can grow more over its life. Antenna keep-out table and margins below are from v0 (the moved
-ghosts changed some by < 1 mm). Known: 4 non-manifold edges where
-the screw counterbores are tangent to the screw pads (also in v0); slicers repair them.
+The 0.35 mm battery-to-PCB gap is about 5% of the measured pack thickness.
+The pack's allowance for swelling over its life is unvalidated. Four
+non-manifold edges were reported in v0.1 where the screw counterbores
+were tangent to the screw pads. The edge count was not re-measured for v0.2.
 
 ## Display window
 
@@ -183,46 +180,23 @@ short of the FPC end; across the width it is centred, 2.75 mm per side. The
 active area therefore sits 2.625 mm toward the top of the outline
 (`act_off_x = disp_l/2 − act_top − act_l/2`), and the window follows it.
 
-How far the display could be moved toward the top:
-
-- **The panel: 0 mm.** Its top end is at x = 21.8, exactly `ant_keepout`
-  15.00 mm behind the antenna base line (x = 36.8). Measured in 3D the
-  panel is 15.07 mm from the antenna (it lies 1.4 mm higher); the keep-out
-  would be met down to 14.93 mm of horizontal distance, 0.07 mm closer.
-  That 0.07 mm is left as margin.
-- **The window: 2.625 mm**, from centred on the outline to centred on the
-  real active area. Its top edge is now 2.20 mm from the panel's top end,
-  17.20 mm from the antenna base line. It cannot go further: 0.5 mm beyond
-  the active area it already shows 0.1 mm of the border outside the
-  drawing's 49.35 × 24.50 viewing area, and past that the opening would
-  only uncover dead panel.
-
-Result on the front face: 25.8 mm of bezel above the window, 15.45 mm
-below; the window's centre is 5.18 mm below the centre of the case. That
-remainder is the antenna zone itself (15.0 keep-out + 6.0 antenna + 0.6
-gap + 2.0 wall, against 6.0 + 2.0 at the bottom); only `ant_keepout`
-changes it.
+In v0.2 the panel ends at X 24.3 mm, 11.25 mm short of the Raytac antenna's
+−X edge in plan view. The window ends at X 22.10 mm, 2.20 mm below the
+panel's top edge. The bezel has 20.8 mm above the window and 15.45 mm
+below it. The window centre is 2.675 mm below the case centre.
 
 ## USB-C
 
-On the right long wall (−Y), centre 26.65 mm from the bottom end's outer
-face (`usb_x`), between the screw post and the lower right button: 3.3 mm
-of wall remain between its opening and the button opening. The opening is
-a stadium, 9.64 × 3.90 mm, end radius 1.95 — the shell outline 8.94 × 3.2
-plus `usb_clr` 0.35 all round — cut through the 2.0 mm wall and the 1.2 mm
-ledge. The ghost is the same stadium without clearance, 7.15 mm deep.
+The SHOU HAN 16-pin receptacle (LCSC C2765186) is on the right long wall
+(−Y), centred at X −16.25 mm, 26.65 mm from the bottom end's outer face.
+Its stand-in is 8.94 × 7.35 × 3.16 mm (X × Y × Z). The opening is a
+9.64 × 3.86 mm stadium including `usb_clr` 0.35 mm per side, cut through
+the wall and ledge. The mouth is recessed 1.0 mm from the outer wall.
 
-The receptacle is the **SHOU HAN TYPE-C 6P(073)**, LCSC C668623, the
-on-board version of the family: its body sits on the PCB's back side and
-overhangs the board edge by 1.25 mm. Body 8.94 × 3.2 mm, 6.80 mm shell
-depth, 7.15 mm overall, from its drawing. The `CB1.6` version previously
-listed is a sunk-board type: its shell sits 1.60 mm into a board cut-out,
-which on this 1.0 mm board comes out 0.6 mm on the display side, into a
-0.4 mm gap. On the end wall that spot was clear of the panel; on a long
-wall the panel covers it. Same shell, same pads, different mounting.
-
-On the long wall the receptacle is no longer in series with the display
-FPC, which is where the 3.0 mm of length came from.
+The nominal X gap between the USB-C opening and the lower right button
+opening is 0.83 mm (from their widths and centres). The minimum wall
+thickness between the USB-C opening and the wider flange pocket was not
+re-measured.
 
 ## Button caps
 
@@ -318,7 +292,7 @@ The bezel carries everything; the bottom shell is the lid.
    long walls have to stay upright, which the closing swing does.
 5. The two hook noses at the bezel's top end go into pockets in the
    shell's +X end wall; the shell swings closed and two screws go in from
-   the back face, through the floor, into the posts.
+   the back face, through the floor and into the heat-set inserts.
 
 The panel has no retention feature of its own. Closed, it is held between
 the bezel underside (contact) and the foam on the PCB, the PCB on its
@@ -326,91 +300,66 @@ ledges; the hooks and screws are what keep that stack shut.
 
 | Feature                  | Body  | Geometry                                                                                                                     |
 | ------------------------ | ----- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Posts ×2                 | bezel | Ø4.0, z 3.1 → 11.3, pilot Ø1.7 × 7.2 deep (z 3.0 → 10.2); 1.5 mm from the end wall, 0.5 mm from the panel end                |
-| Screw seats ×2           | shell | floor thickened to 3.0, Ø2.2 through, Ø4.2 × 1.8 counterbore from the back                                                   |
-| Hooks ×2                 | bezel | tongue 1.2 × 6 × 2.0 under the plate, nose 0.9 mm into the wall, z 9.5 → 10.5                                                |
-| Hook pockets ×2          | shell | 1.0 deep × 6.6 × 1.35, z 9.3 → 10.65; 1.0 mm of wall left outside                                                            |
-| Screws ×2 (`G_Screw1/2`) | ghost | **M2 × 8 pan head Phillips machine screw**, B&F `MPMS 002 0008 PH` (DigiKey H739-ND); head Ø3.85 × 1.52, shank drawn at Ø1.6 |
+| Posts ×2                 | bezel | Ø4.0, z 3.1 → 11.3, centred at X −37.4 and Y ±10.5 mm                                                                        |
+| Insert bosses ×2         | bezel | Ø6.0 × 4.0 mm, z 3.1 → 7.1; hole Ø3.2 × 3.6 mm deep (`insert_l` + 0.6 mm), with Ø2.2 screw clearance above it (`PostPilot`, `BossPilot` cuts) |
+| Screw seats ×2           | shell | Floor thickened to 3.0 mm, Ø2.2 through, existing Ø4.2 × 1.8 mm counterbores from the back                                  |
+| Hooks ×2                 | bezel | Tongue 1.2 × 6 × 2.0 mm under the plate, nose 0.9 mm into the wall, z 9.5 → 10.5                                              |
+| Hook pockets ×2          | shell | 1.0 mm deep × 6.6 × 1.35 mm, z 9.3 → 10.65; 1.0 mm of wall outside                                                          |
+| Screws ×2                | hardware | M2 × 8 mm Phillips or Pozidriv machine screws, e.g. Multicomp Pro `MP007336`; heads sit in the existing Ø4.2 counterbores |
 
-**Original tapping-pilot design (superseded 2026-12-17).** The design
-used M2 rather than M1.6 because neither LCSC nor DigiKey listed a
-thread-forming screw for plastic in either size, and M2 × 0.4 machine
-screws are the stock item; the screw cuts its own thread in the printed
-Ø1.7 pilot. 8 mm rather than 5 mm (the other length DigiKey stocks; there
-is no 6 mm): the head seats at z = 1.8, the tip reaches z = 9.8, 6.7 mm
-inside the post against 3.7 mm, and stays 0.4 mm short of the pilot's end
-and 1.77 mm from the panel.
+Fit the M2 × 3 mm brass heat-set inserts from the back of the bezel
+posts. The Ø3.2 mm bores leave nominally 1.4 mm of wall in the bosses.
+Check that the inserts seat without splitting or distorting the bosses
+and that the screws engage and seat through repeated assembly.
 
-Closing: the post tips are 9.4 mm below the bezel's top face and 83 mm
-from the hook line, so they swing about 9.4² / 83 ≈ 1.1 mm toward the end
-wall as they enter. `post_clear` is 1.5 mm.
+**Historical — original tapping-pilot design.** The B&F
+`MPMS 002 0008 PH` (DigiKey H739-ND) cut its thread into the Ø1.7 mm
+printed pilot. The `G_Screw1/2` stand-ins represent that screw envelope.
 
-No metal at the antenna end: the hooks are printed, the screws are 74.9 mm
-from the antenna.
+The hook-and-swing path and minimum clearance during closing were not
+re-measured for v0.2. The static boss-to-end-wall gap is 0.5 mm.
 
 ## Measured
 
-Volumes and boxes (`measure`):
+Volumes, bounding boxes and face counts from the v0.2 rebuild.
 
-| Body          | Bounding box (mm)  | Volume measured | Faces      |
-| ------------- | ------------------ | --------------- | ---------- |
-| `BottomShell` | 90.8 × 33.8 × 12.5 | 10 899.44 mm³   | 136, closed |
-| `ButtonCap1`  | 6.6 × 3.21 × 3.1   | 54.52 mm³       | 10, closed |
-| `Bezel`       | 88.55 × 31.5 × 9.4 | 2 123.54 mm³    | 58, closed |
-| `G_PCB`       | 79.95 × 29.3 × 1.0 | 2 274.32 mm³    | 12, closed |
-| `G_SW1`       | 4.5 × 3.39 × 3.3   | 50.34 mm³       | 6, closed  |
+| Body                  | Bounding box (mm)  | Volume (mm³) | Faces       |
+| --------------------- | ------------------ | ------------ | ----------- |
+| `BottomShell`         | 85.8 × 33.8 × 12.5 | 10 343.39    | 140, closed |
+| `Bezel`               | 83.55 × 31.5 × 9.4 | 2 007.59     | 66, closed  |
+| `ButtonCap1–4 (each)` | 6.6 × 3.21 × 3.1   | 54.52        | 10, closed  |
+| `G_PCB`               | 79.95 × 29.3 × 1   | 2 274.32     | 12, closed  |
+| `G_SW1–4 (each)`      | 4.5 × 3.39 × 3.3   | 50.34        | 6, closed   |
+| `G_Module`            | 11.75 × 10.5 × 2.2 | 271.42       | 6, closed   |
+| `G_Antenna`           | 3.75 × 10.5 × 2.2  | 86.62        | 6, closed   |
+| `G_Speaker`           | 14 × 20 × 3.2      | 852.05       | 10, closed  |
 
-`G_PCB` computed: 79.95 × 29.3 − 2.7 × 14.0 − 2 × π × 2.2² = 2 274.32 mm².
-Cap computed: 6.6 × 1.21 × 3.1 + 4.8 × 2.0 × 3.1 = 54.52 mm³; the three
-other caps measure the same. The four button cuts (opening and pocket)
-computed: 4 × (5.2 × (1.2 × 3.5 + 2.0 × 3.6) + 1.8 × (1.2 × 3.5 +
-1.0 × 3.6)) = 293.28 mm³ off the shell; measured 293.28 (shell with the
-eight cuts suppressed: 11 083.69). Shell and bezel were not otherwise
-recomputed by hand. Solid-volume mass at 1.27 g/cm³ (PETG): 13.7 g
-shell, 2.7 g bezel, 0.07 g per cap.
+`G_PCB` computed volume: 79.95 × 29.3 − 2.7 × 14.0 − 2 × π × 2.2² =
+2 274.32 mm³ at 1.0 mm thickness. At 1.27 g/cm³ (PETG), the solid-volume
+masses are 13.14 g for the shell, 2.55 g for the bezel and 0.07 g per cap.
 
-Overlap check, all 29 bodies (`inspect.clearance {}`), verbatim:
+`inspect.clearance` at a 1 mm threshold checked 29 bodies and reported
+0 overlaps, 99 pairs checked, 307 pairs pruned and zero unchecked
+pairs. The caps are modelled fully out against the lip.
 
-```
-{"bodies":29,"ms":498.847574,"near":[],"nearest":{},"overlaps":[],
- "pairs_checked":78,"pairs_pruned":328,"pairs_reused":46,"truncated":false,
- "unchecked":[]}
-```
-
-The caps are modelled fully out, against the lip.
-
-Openings, checked with rays (`view.pick`): a ray along +Y at the USB-C
-centre (z = 7.3) reaches the receptacle mouth at y = −15.9 without touching
-the shell, and hits the wall at y = −16.9 when lowered to z = 3.0; a ray
-down the mic port axis reaches the PCB at z = 9.9; rays at x = −29.4 and
-x = −5.35 reach the panel, rays at x = −30.4, 19.9 and 20.4 stop on the
-bezel.
-
-Parameter test (`check_parameters {ant_keepout: 10, batt_h: 8, post_d: 4.4,
-act_top: 3.2, sw_h: 3.0}`): `errors: []`, shell rebuilds to 86.2 × 33.8 ×
-13.5 mm, the switch ghosts to 3.0 mm under the raised board (z 6.9 → 9.9)
-and the caps to 2.8 mm, design restored. Ghost positions across the
-width (Y) are plain numbers; along the length they follow `cav_l`, except
-`G_AP2112K`, placed with plain numbers, and the switches, which follow
-`btn_x`. The switches' height is `sw_h`; openings, pockets and caps
-follow it through `btn_h`.
-
-Caps and pockets (`check_parameters {btn_x: 10, cap_clr: 0.3, cap_proud:
-1.5}`): `errors: []`, caps move to x = ±10 and rebuild to 6.4 × 3.71 ×
-2.9 mm, design restored. Across the width the cap's back face follows
-`sw_tip` (14.59), a parameter holding the ghosts' plain-number actuator
-position.
+The button-cut suppression volume, opening ray checks and parameter
+rebuild tests from v0.1 were not re-measured for v0.2.
 
 ## Antenna keep-out
 
-The clearances below are from the ESP32-S3 case study (antenna then at X 36.8 → 42.8). For rev 2
-the PCB README gives the plan-view distances from the Raytac keep-out; check against Raytac and
-Nordic guidance and range-test.
+The rev 2.1 Raytac chip antenna occupies X 35.55 → 39.30, Y ±5.25 and
+z 6.7 → 8.9 mm. Its tip is flush with the PCB's +X edge. The cavity end
+wall is 1.6 mm beyond the tip and the outside face is 3.6 mm beyond it.
+The 15 mm `ant_keepout` remains in the length formula. The actual
+panel-to-antenna X gap is 11.25 mm. Exact 3D distances to the
+metal-bearing parts were not re-measured for v0.2. See the [PCB keep-out
+description](../pcb/README.md) for the copper-free strip and check RF
+performance in the assembled case.
 
-Rule applied: no metal-bearing part of the device within 15 mm of the
-antenna volume (18 × 6 × 3.1 mm box), measured in 3D, in every direction —
-stricter than a sideways/forward-only reading. Distances from `G_Antenna`
-(`inspect.clearance`, exact faces):
+**Historical — ESP32-S3 case study.** The old antenna occupied
+X 36.8 → 42.8 mm. The study applied a 15 mm clearance in every direction
+around the 18 × 6 × 3.1 mm antenna volume. These are the historical
+3D distances from `inspect.clearance`.
 
 | To                          | Distance (mm) |                                                     |
 | --------------------------- | ------------- | --------------------------------------------------- |
@@ -435,75 +384,62 @@ stricter than a sideways/forward-only reading. Distances from `G_Antenna`
 | Bezel hook tongue (plastic) | 0.40          | above the antenna                                   |
 | Shell end wall (plastic)    | 0.60          |                                                     |
 
-What this does **not** cover: the outside world. The outer wall is 7.9 mm
-from the antenna's sides and 2.6 mm from its tip, so a hand or a metal
-surface against the +X end is inside 15 mm regardless of the case.
-
-The 15 mm between display and antenna is the largest single term in the
-length after the panel. KiCad's library footprint for this module draws
-the keep-out as a T (15 mm to each side and ahead of the antenna, nothing
-behind its base line); under that reading `ant_keepout` could shrink
-toward 0, the case toward ~76 mm, and the window toward the middle of the
-face. Left at 15 here; it is one parameter if an RF test says otherwise.
+In that ESP32-S3 study the outer wall was 7.9 mm from the antenna's sides
+and 2.6 mm from its tip. The KiCad ESP32-S3 footprint used a T-shaped
+keep-out with 15 mm to each side and ahead of the antenna.
 
 ## Margins
 
-Smallest gaps, measured with `inspect.clearance {clearance: 2.6}`; the
-button-cap rows with `{clearance: 0.6}`:
+Nominal gaps from the rebuilt geometry and the 1 mm `inspect.clearance`
+run. The boss-to-shell gaps come from the feature dimensions. The
+boss-to-component gaps come from the bezel's nearest faces in the run.
 
-| Pair                                | Gap (mm)             | Comment                                                         |
-| ----------------------------------- | -------------------- | --------------------------------------------------------------- |
-| Bezel ↔ display top                 | 0                    | contact by design; tolerance is taken by the foam, not by a gap |
-| JST-PH ↔ battery lead-end allowance | 0                    | by construction: the header starts where the allowance ends     |
-| Button cap flange ↔ pocket lip      | 0                    | contact by design: the cap is modelled fully out                |
-| Screw shank ↔ post pilot            | 0.05                 | radial; the thread is meant to cut into the post                |
-| Button cap ↔ switch actuator tip    | 0.10                 | `cap_gap`; against the ghost's 4.5 mm wide face                 |
-| Hook nose ↔ pocket                  | 0.10 end, 0.15 above | from the feature dimensions; lets the top end lift 0.15         |
-| Bezel post ↔ PCB hole               | 0.20                 | radial                                                          |
-| Button cap ↔ opening, ↔ pocket      | 0.20                 | `cap_clr`, from the parameters; 0.30 above the cap              |
-| Button cap ↔ PCB                    | 0.20                 | edge to edge, 0.04 across and 0.2 down                          |
-| Switch body ↔ pocket floor          | 0.20                 | under the body; the ledge is cut away over its whole height     |
-| USB-C ↔ battery lead-end allowance  | 0.23                 | allowance top z 5.6, receptacle from z 5.7                      |
-| Display ↔ side walls                | 0.30                 | `fit`                                                           |
-| PCB ↔ battery                       | 0.30                 | **no swelling allowance** for the Li-Po                         |
-| USB-C shell ↔ opening               | 0.35                 | `usb_clr`                                                       |
-| PCB ↔ display                       | 0.40                 | foam, compressed thickness, not chosen                          |
-| AP2112K ↔ battery, ↔ ledge wall     | 0.40                 | in the 3.7 mm strip beside the battery                          |
-| Battery ↔ module                    | 0.50                 | `batt_mod_gap`                                                  |
-| Bezel post ↔ panel end              | 0.50                 | from the parameters                                             |
-| Speaker ↔ JST-PH                    | 0.50                 | along X                                                         |
-| Antenna ↔ end wall                  | 0.60                 |                                                                 |
-| Inductor L1 ↔ ledge wall            | 0.60                 |                                                                 |
-| FPC tail ↔ slot edge                | 0.64                 | idealised tail                                                  |
-| Microphone ↔ end wall               | 0.70                 |                                                                 |
-| FPC tail ↔ bezel underside          | 0.70                 | idealised tail                                                  |
-| Bezel post ↔ speaker                | 0.75                 | speaker drawn as a box; the real frame is oval                  |
-| Battery ↔ MAX17048                  | 0.80                 |                                                                 |
-| Screw head ↔ speaker                | 0.82                 |                                                                 |
-| TP4056 ↔ USB-C                      | 0.90                 |                                                                 |
-| Battery ↔ USB-C                     | 1.08                 |                                                                 |
-| Speaker top ↔ inductor L1           | 1.10                 | vertical                                                        |
-| Battery ↔ switches                  | 1.20                 | across; the two overlap in height, z 5.6 → 8.6                  |
-| MAX98357A ↔ ledge wall              | 1.20                 |                                                                 |
-| Bezel post ↔ inductor L1            | 1.35                 |                                                                 |
-| Speaker ↔ USB-C                     | 1.59                 |                                                                 |
-| FPC connector ↔ inductor L1         | 1.60                 |                                                                 |
-| Microphone ↔ FPC tail               | 1.65                 |                                                                 |
-| Screw tip ↔ display                 | 1.77                 |                                                                 |
-| Battery ↔ JST-PH                    | 2.00                 | filled by the lead-end allowance below z 5.6                    |
-| Speaker top ↔ FPC connector         | 2.10                 | vertical                                                        |
-| Speaker ↔ TP4056                    | 2.35                 |                                                                 |
+| Boss gap | Gap (mm) | Basis |
+| -------- | -------- | ----- |
+| Cavity end wall | 0.50 | 40.9 − (37.4 + 3.0) |
+| PCB ledge | 0.20 | (14.9 − 1.2) − (10.5 + 3.0) |
+| Speaker | 0.74 | Rounded speaker stand-in |
+| L1 | 0.93 | Inductor stand-in |
 
-Walls: 2.0 mm sides, 1.6 mm back, 1.0 mm rim lip, 1.0 mm outside each
-button pocket (0.9 mm wide each side of the opening). At the four corners the
-cavity is square inside a 4 mm outer radius, so the wall thins to 1.17 mm
-and the bezel seat narrows to 0.17 mm there (computed, not measured).
+| Pair                                | Gap (mm) | Comment                                       |
+| ----------------------------------- | -------- | --------------------------------------------- |
+| Bezel ↔ display top                 | 0        | Contact by design                             |
+| JST-PH ↔ battery lead-end allowance | 0        | Header starts where the allowance ends        |
+| Button cap flange ↔ pocket lip      | 0        | Cap modelled fully out                        |
+| Button cap ↔ switch actuator tip    | 0.10     | `cap_gap`                                     |
+| L1 ↔ shell                          | 0.19     | Nearest faces                                 |
+| Bezel post ↔ PCB hole               | 0.20     | Radial clearance                              |
+| Button cap ↔ opening and pocket     | 0.20     | `cap_clr` per side; 0.30 mm above the cap     |
+| Button cap ↔ PCB                    | 0.204    | Nearest faces                                 |
+| Switch ↔ shell pocket               | 0.20     | Below switch body                             |
+| USB-C ↔ battery lead-end allowance  | 0.262    | Nearest faces                                 |
+| Display ↔ side walls                | 0.30     | `fit`                                         |
+| PCB ↔ display                       | 0.32     | `disp_gap`, nominal compressed foam thickness |
+| PCB ↔ battery                       | 0.35     | `batt_gap`; swelling allowance unvalidated    |
+| USB-C ↔ shell opening               | 0.35     | `usb_clr`                                     |
+| AP2112K ↔ shell                     | 0.37     | Nearest faces                                 |
+| USB-C ↔ lower right button cap      | 0.48     | Nearest faces                                 |
+| Speaker ↔ JST-PH                    | 0.50     | Along X                                       |
+| FPC tail ↔ PCB                      | 0.594    | Idealised tail                                |
+| Speaker ↔ L1                        | 0.60     | Vertical                                      |
+| MAX17048 ↔ SW2                      | 0.65     | Nearest faces                                 |
+| AP2112K ↔ battery                   | 0.68     | Nearest faces                                 |
+| Microphone ↔ shell                  | 0.70     | Nearest faces                                 |
+| FPC tail ↔ bezel                    | 0.78     | Idealised tail                                |
+| Antenna ↔ bezel                     | 0.87     | Printed bezel                                 |
+| Battery ↔ module body               | 4.50     | X gap from the two stand-in boxes             |
+| Antenna ↔ cavity end wall           | 1.60     | `ant_gap` along X                             |
+
+Walls are 2.0 mm at the sides, 1.6 mm at the back and 1.0 mm at the rim
+lip and outside each button pocket. Minimum thickness at the rounded
+corners, hook-to-pocket gaps and exact pair distances beyond the 1 mm
+threshold were not re-measured for v0.2.
 
 ## Original blockers
 
-The list below records the v0 issues. See **Rev 1 board update** for
-the measured battery and panel, and the rev 1 USB-C envelope. The boss
-resize and fit checks are pending.
+**Historical — original case blockers.** See **Rev 1 board update** for
+the measured battery and panel, and the rev 1 USB-C envelope. Case v0.2
+includes the insert bosses. Printing and fit checks are pending.
 
 1. **Battery size is the nominal one.** The ghost is 30 × 20 × 7 mm from
    `docs/DESIGN.md`. EEMB's own product page and the retail listing both
@@ -534,7 +470,7 @@ resize and fit checks are pending.
 - Component heights for the JST-PH header (5.5), TP4056 (1.75), MAX17048
   (0.75) and AP2112K (1.45, the SOT-23-5 package maximum) are recalled
   datasheet values; KiCad's 3D models are not installed on this machine
-  to check them against. FPC connector (2.0), USB-C (3.2), inductor
+  to check them against. FPC connector (2.0), USB-C (3.16), inductor
   (3.0), switch (3.3) and MAX98357A (0.75) are from their drawings or
   `docs/DESIGN.md`.
 - Button caps: the 0.2 mm sliding fit and the 0.10 mm of free play are
@@ -551,34 +487,27 @@ resize and fit checks are pending.
 - Nothing but the switch stops a cap pushed past its 0.3 mm: a fingertip
   only meets the wall after 1.0 mm. The switch's stop strength is 30 N
   for 15 s (specification, 7.4).
-- The display-boost parts other than L1 (diodes ≤ 1.35 mm, the rest
-  lower) have no ghost. They sit under the board where the nearest thing
-  below is the speaker, 4.1 mm down, or the floor.
-- The mated JST-PH plug and its leads are not modelled. The header's mouth
-  faces −Y; the board keeps 3.9 mm in front of it free of parts
-  (`models/pcb/README.md`), and the leads have to turn back toward the
-  battery within the 9.9 mm zone.
-- Closing the case: the hook-and-swing motion has not been simulated; the
-  1.1 mm swing above is arithmetic.
+- The display-boost parts other than L1 have no ghost. Clearance to the
+  parts underneath was not re-measured for v0.2.
+- The mated JST-PH plug and its leads need a dry-fit. The header's mouth
+  faces −Y and its leads have to turn back toward the battery.
+- The closing swing and insert fit need a printed test.
 - The bezel bears on the panel with no nominal gap. With the foam too
   thick or the print too tall the panel is squeezed; nothing here limits
   that force.
-- Nothing fixes the speaker or the battery.
-- Mic path: 1.4 mm of open air between the PCB top and the bezel underside
-  at the port; needs a gasket or a printed chimney.
-- Speaker has no gasket to the grille and no defined back volume.
-- 1.0 mm USB-C recess vs. plug engagement.
-- The ledge is interrupted for 9.64 mm at the USB-C, 2.43 mm from the lower
-  right switch's 7.0 mm interruption (5.2 mm before the cap pockets).
-- Printability: the USB opening is a 9.64 mm bridge with rounded ends in a
-  3.2 mm thick wall section, the button pockets 7.0 mm (5.2 mm in the
-  outer 1.0 mm) over a 3.6 mm tall cut, the hook pockets 6.6 mm; the rim lip is 1.0 mm (2 perimeters at 0.4 mm); the posts are
-  8.2 mm tall on a 1.2 mm plate.
+- The floor ribs locate the battery and speaker. Retention and
+  compression of their pads or gaskets need a dry-fit.
+- The mic chimney and speaker gasket are modelled with 0.5 mm compressed
+  gasket thickness. Check the acoustic seals and speaker back volume.
+- Check USB-C plug engagement with the 1.0 mm recess.
+- The 9.64 mm USB opening, 7.0 mm button pockets and 6.6 mm hook pockets
+  need a bridge test. Check the 1.0 mm rim lip and the posts where they
+  meet the 1.2 mm bezel plate.
 
 ## Recommended tests
 
-1. Re-run the clearance check with the nRF52840 board stand-ins, the
-   measured battery and display, and the resized bosses.
+1. Dry-fit a populated rev 2.1 board. Check that the post holes align
+   and the board seats on the ledges with the speaker and L1 in place.
 2. Print shell, bezel and four caps in PETG; check bezel fit in the rabbet
    (0.15 mm/side), that the hooks engage and the case swings closed with
    the posts clearing the end wall, and that the PCB ledge prints clean
@@ -586,8 +515,9 @@ resize and fit checks are pending.
    that the pocket ceiling bridged without sagging onto it.
 3. With a populated board in: every button clicks, returns, and does not
    click when the case is squeezed across its width.
-4. Fit the brass heat-set inserts in the resized bosses. Check that the
-   M2 × 8 mm screws seat and hold through repeated assembly.
+4. Heat-set the selected M2 × 3 mm inserts in a printed bezel. Check
+   that the bosses stay intact, the inserts hold and the M2 × 8 mm
+   screws seat in the counterbores through repeated assembly.
 5. Dry-fit battery, speaker, the JST-PH plug with its leads, and a USB-C
    plug through the opening.
 6. Fold a real panel's tail through a 2.7 mm slot in a scrap board and

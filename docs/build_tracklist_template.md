@@ -1,6 +1,6 @@
 # ARA — build tracklist template
 
-This tracklist follows the [ARA rev 2 schematic](../models/pcb/SCHEMATIC.md), [purchasing reference](../models/pcb/BOM_to_buy.md) and [case files](../models/case/README.md).
+This tracklist follows the [ARA rev 2.1 schematic](../models/pcb/SCHEMATIC.md), [purchasing reference](../models/pcb/BOM_to_buy.md) and [case files](../models/case/README.md).
 
 ## PCB and assembly
 
@@ -17,13 +17,13 @@ This tracklist follows the [ARA rev 2 schematic](../models/pcb/SCHEMATIC.md), [p
 - [ ] 20 × 14 mm, 4 Ω, 1 W speaker · Same Sky `CDS-20144` (solder pads) or `CDS-20144-L100` (wire leads) · qty 1 · DigiKey `102-3542-ND` (pad version) or Farnell `4814237` (wired version).
 - [ ] Speaker leads to TP1/TP2, 28–30 AWG, about 15 mm each after trimming · Generic hookup wire or factory leads on `CDS-20144-L100` · qty 2 · Electronics supplier, code not checked, or supplied with Farnell `4814237`.
 - [ ] M2 × 0.4 × 8 mm machine screws, pan or cheese head, head Ø ≤ 3.9 mm, Phillips or Pozidriv · B&F `MPMS 002 0008 PH` (DigiKey `H739-ND`) or Multicomp Pro `MP007336` (Farnell `3755262`) · qty 2.
-- [ ] M2 × 0.4 brass heat-set threaded inserts for PETG · Insert model/outer dimensions to be selected · qty 2 · 3D-print hardware supplier, code not checked.
+- [ ] M2 × 3 mm brass heat-set insert · OD ≈ 3.6 mm, for a Ø3.2 mm hole · qty 2 · 3D-print hardware supplier, code not checked.
 - [ ] Display backing foam pad, about 59 × 29 mm for a 0.32 mm compressed gap · Material and free thickness to be selected · qty 1 · Foam supplier, code not checked.
 - [ ] Microphone acoustic gasket · Geometry and material to be selected · qty 1 · Gasket supplier or cut from sheet, code not checked.
 - [ ] Speaker gasket · Geometry and material to be selected · qty 1 · Gasket supplier or cut from sheet, code not checked.
 - [ ] PETG filament for bottom shell and bezel · Generic PETG, `ara_bottom_shell.stl` and `ara_bezel.stl` · qty 1 print set, about 17 g before waste · Filament supplier, code not checked.
 
-The case bosses still have a Ø1.7 mm tapping pilot and must be resized for the selected heat-set inserts. The boss resize is pending. Check battery plug fit and polarity against J2 (pad 1 positive, pad 2 ground), and verify the panel's controller, FPC contact side and folded pin order before assembly.
+Check the chosen inserts in a printed bezel. Check battery plug fit and polarity against J2 (pad 1 positive, pad 2 ground), and verify the panel's controller, FPC contact side and folded pin order before assembly.
 
 ## Tools & consumables
 
