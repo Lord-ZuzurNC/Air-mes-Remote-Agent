@@ -6,7 +6,8 @@ Source of truth for this project. The general registry (`projets.md`, skill
 ## Decided
 
 - **No direct device-to-PC BLE link.** Topology:
-  `device --BLE--> relay --internet--> PC/Hermes`.
+  `device --BLE--> relay --internet--> PC/Hermes`. Since 2026-12-25 the far
+  end is a choice of four agents, Claude Code by default: see *Agents*.
 - **STT and TTS run on the phone, not on the device** (Lord, 2026-11-24).
   The device is a BLE audio terminal: microphone audio goes out, reply
   audio comes in. Only text crosses the internet. No speech model and no
@@ -49,6 +50,8 @@ Source of truth for this project. The general registry (`projets.md`, skill
     still to be measured.
 
 ## Bluetooth — decided
+
+Byte layouts, message order and timeouts: [protocol.md](protocol.md).
 
 **Advertising:** no continuous advertising. The device only advertises when
 the user short-presses Power/Connect, matching the interface spec above.
@@ -409,7 +412,7 @@ follow, but today there is exactly one to pick from.
 firmware chunks from the app — no need to bring up Wi-Fi on the chip just
 for updates, keeps the device single-radio (BLE only).
 
-**Connectivity to Hermes is a pluggable, user-chosen setting in the app**
+**Connectivity to the agent's computer is a pluggable, user-chosen setting in the app**
 — not hard-wired to Lord's own setup, so other people building this device
 aren't forced into running a VPS:
 1. **Tailscale/Headscale (default/recommended).** Embedded directly via
@@ -430,14 +433,137 @@ aren't forced into running a VPS:
 
 **Independent of the transport: a mandatory app-level auth token.**
 Whichever mode is chosen, reachability alone (knowing the IP) must never
-be the only barrier — the token is what actually protects the Hermes
-endpoint.
+be the only barrier — the token is what actually protects the agent's
+endpoint (the bridge, see *Agents*).
 
-## Licence — decided (2026-11-09), firmware open (2026-11-24)
+## Repository — decided (2026-12-25)
 
-Multi-licence, same pattern as Wizards Towers/turbofat:
-- **ARA firmware (device): not chosen.** Nothing in the firmware forces a
-  licence any more: it contains no speech engine and no model weights,
+One repository for the firmware, the app, the board, the case and the
+docs, at least until a working v1. Firmware and app share the
+[Bluetooth protocol](protocol.md), so one commit can change both sides and
+the text together. To split later if the app serves other devices or gets
+its own contributors.
+
+## Agents — decided (2026-12-25)
+
+ARA talks to one of four agents. Hermes becomes one choice among them.
+**Claude Code is the default for now** (Lord). Where older sections say
+"Hermes", read "the active agent".
+
+| Agent                     | How it speaks ACP                                    | Origin of the ACP support |
+| ------------------------- | ---------------------------------------------------- | ------------------------- |
+| **Claude Code** (default) | `claude-agent-acp` adapter, on the Claude Agent SDK  | separate project          |
+| Codex                     | `codex-acp` adapter                                  | separate project          |
+| Mistral Vibe              | `vibe-acp`                                           | Mistral                   |
+| Hermes Agent              | `hermes acp`                                         | Nous Research             |
+
+"Mistral Code" was the earlier name: Mistral's documentation now calls its
+coding agent Vibe.
+
+**One connector for all four: the Agent Client Protocol (ACP).** Each agent
+runs on the computer as a program that speaks ACP on its standard input and
+output, so it cannot be reached from the phone directly. A small program on
+that computer, the **bridge**, does the link:
+
+```
+pendant --BLE--> app --Tailscale / direct / LAN, token--> bridge --ACP--> agent
+```
+
+- The bridge runs where the agent runs, starts it, and requires the app's
+  token. It will live in `bridge/`, under MIT like the app. No code yet.
+- Each agent has one working folder, chosen in the bridge's configuration.
+  The phone cannot change it.
+- Each agent keeps its own conversation. The app has a "new conversation"
+  action.
+- The bridge asks the agent for a short answer without code or tables,
+  since it is read aloud. The full answer stays readable in the app.
+
+**Choosing the agent:** in the app or in ARA's menu. The active agent's name
+is shown on the pendant. The app sends the names; the firmware has no
+built-in list, so adding an agent does not need a firmware update.
+
+**What an agent may do: read freely, ask before acting.** Before it changes
+a file or runs a command, the request is shown on ARA with "Refuse"
+selected. Accepting is for that one action, never "always". No answer in
+60 s is a refusal. A request too long for the pendant can only be accepted
+in the app, where it is shown in full.
+
+This relies on the agent asking. Two known traps to handle in the bridge:
+- Vibe accepts file edits without asking by default: use its `ask` policy.
+- Permissions the user has already granted on the computer, such as Claude
+  Code's allow rules, are applied without asking.
+
+An agent is only offered once a test has shown that it asks for a file edit
+and for a command.
+
+**Long tasks.** After 2 min the app says that the work continues and frees
+the pendant. The result arrives as a reminder on ARA, or as a phone
+notification if ARA is disconnected.
+
+**Accounts.** Each user signs in to the agent on their own computer, with
+the agent's own tool. ARA never asks for, stores or forwards those
+credentials.
+
+*Claude with a subscription instead of an API key (checked 2026-12-25).*
+It works when Claude Code on the computer is signed in with the user's own
+plan: Anthropic states that the Agent SDK, `claude -p` and third-party apps
+then draw from the subscription limits. An API key also works, and is
+billed by use. Rules that follow:
+- The sign-in, or the token from `claude setup-token`, stays on the
+  computer. The app has no Claude login screen and no field for that token:
+  Anthropic does not let third-party developers offer a Claude.ai login or
+  handle those tokens.
+- If `ANTHROPIC_API_KEY` is set on the computer, it can take priority over
+  the subscription and be billed. The bridge warns about it.
+- This may change. A separate billing for this kind of use was announced
+  for June 2026, then paused. Anthropic still recommends an API key for
+  products built on the Agent SDK: check again before publishing the bridge
+  for other people.
+
+Sources, read on 2026-12-25: [ACP agents](https://agentclientprotocol.com/get-started/agents),
+[ACP tool permissions](https://agentclientprotocol.com/protocol/tool-calls),
+[Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview),
+[Claude legal page](https://code.claude.com/docs/en/legal-and-compliance),
+[Agent SDK with a Claude plan](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan),
+[Claude Code authentication](https://code.claude.com/docs/en/authentication),
+[Vibe CLI](https://docs.mistral.ai/vibe/code/cli/work-with-cli),
+[Hermes ACP](https://hermes-agent.nousresearch.com/docs/user-guide/features/acp).
+
+## Device settings — decided (2026-12-25)
+
+All settings are in the app. The everyday ones are also in ARA's menu. They
+are stored on the pendant and can only be changed from the app while it is
+connected, so there is one copy and nothing to reconcile.
+
+| Setting                 | Values                      | Default                  | In ARA's menu |
+| ----------------------- | --------------------------- | ------------------------ | ------------- |
+| Voice volume            | 0 to 10                     | 6                        | yes           |
+| Confirmation beeps      | on, off                     | on                       | yes           |
+| Silent mode             | on, off                     | off                      | yes           |
+| Reminder sound          | on, off                     | on                       | yes           |
+| Pet's name              | up to 24 bytes of text      | none                     | no, needs a keyboard |
+| Menu language           | English, French             | English, then the phone's language at first pairing | yes |
+| Automatic disconnection | 2, 5, 10 or 30 min          | 5 min                    | yes           |
+| Hands-free allowed      | on, off                     | on                       | yes           |
+| Memo allowed            | on, off                     | on                       | yes           |
+| Mic muted at power-on   | on, off                     | off                      | yes           |
+
+The default values are starting points.
+
+**Silent mode** shows the reply as text instead of reading it, and turns off
+beeps and the reminder sound. Hands-free is not available in silent mode:
+its next turn would start while the user is still reading. While a text is
+shown, a short press on Talk goes down, Stop goes up, Power/Connect closes
+it. Holding Talk still asks a new question.
+
+Not kept: 12 h / 24 h format and screen rotation. The clock is in 24 h.
+
+## Licence — decided (2026-11-09), completed (2026-12-25)
+
+Multi-licence, same pattern as Wizards Towers/turbofat. One `LICENSE` file
+per folder, listed in [LICENSE.md](../LICENSE.md):
+- **ARA firmware (device): MIT** (Lord, 2026-12-25), like the app. Left
+  open on 2026-11-24. Nothing in the firmware forces a licence: it contains no speech engine and no model weights,
   only Lord's own code on ESP-IDF (Apache-2.0) at the time of this
   decision. The GPL-3.0 constraint that came with Oído is gone with Oído.
   **2026-12-17:** firmware moves to Zephyr / nRF Connect SDK.
@@ -447,6 +573,9 @@ Multi-licence, same pattern as Wizards Towers/turbofat:
   same convention as Wizards Towers' `CREDITS.md`.
 - **Lord's own 3D models (shells): CC-BY-SA.** Matches the "people remix
   it" intent.
+- **Circuit board: CERN-OHL-S-2.0** (Lord, 2026-12-25). Same share-alike
+  intent, written for hardware: it also covers the boards people make.
+- **Documentation: CC-BY-SA-4.0** (2026-12-25), like the shells.
 
 ## UX flow / state machine — decided (2026-11-09, timeouts to evolve)
 
@@ -541,13 +670,16 @@ revisit once connected-idle current is measured on the nRF52840.
 - A confirmation screen opens with "No" selected.
 - The device erases its bonds and settings, then restarts as new.
 - If the phone is connected, the app is told first and asks for its own
-  confirmation before deleting memos, transcripts, settings and the Hermes
-  auth token. Someone who finds the pendant therefore cannot wipe the phone.
+  confirmation before deleting memos, transcripts, settings and the
+  agent's auth token. Someone who finds the pendant therefore cannot wipe the phone.
 - If it is not connected, the screen says that only the device was erased.
-- Not covered: Hermes' own history, and the pairing entry in Android's
+- Not covered: the agent's own history, and the pairing entry in Android's
   Bluetooth settings, which the user may have to remove by hand.
 
 ## Platform direction — kept in mind, not v1 scope (2026-11-09)
+
+**2026-12-25:** the choice of agent moves into v1, see *Agents*. Cloud
+backends reached without a computer stay out of scope.
 
 Lord's longer-term idea: ARA/the companion app could become a platform
 that plugs into more than Hermes — Claude Code Cloud, Gemini Cloud,

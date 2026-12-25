@@ -8,7 +8,7 @@
   - [Open / not yet validated](#open--not-yet-validated)
   - [Licence](#licence)
 
-A standalone physical device for talking to Hermes without touching a PC or a phone.
+A standalone physical device for talking to an AI agent without touching a PC or a phone: Claude Code by default, or Codex, Mistral Vibe or Hermes.
 Form factor target: a rectangular pendant, no fixed wearing mechanism — pocket or necklace, whoever wears it decides.
 > Screen + 4 physical buttons coming soon.
 
@@ -33,17 +33,18 @@ The e-paper screen will show the menu and a small virtual pet (Tamagotchi / Flip
 The device is a BLE audio terminal; speech recognition and synthesis run on the phone.
 
 1. While Talk is held, the device streams microphone audio (16 kHz, IMA ADPCM, 64 kbit/s) over BLE to a relay: the companion app on Lord's Android phone, not a fixed hub — it has to travel with him for the "real remote access" requirement below.
-2. The app transcribes it on the phone (Whistle) and forwards the text to Hermes/PC, by default over an embedded Tailscale/Headscale tunnel (`tsnet`); direct connection and plain LAN are user-selectable alternatives, not hard-wired to Lord's own setup.
+2. The app transcribes it on the phone (Whistle) and forwards the text to the agent on the user's computer, by default over an embedded Tailscale/Headscale tunnel (`tsnet`); direct connection and plain LAN are user-selectable alternatives, not hard-wired to Lord's own setup.
 3. The reply text comes back the same way; the app synthesises it on the phone (Babylon.cpp/Kokoro) and streams the audio back over BLE.
 4. The device plays it through its amplifier and speaker.
 
 The speech engines are a setting in the app, with no automatic cloud fallback.
 
-Topology: `device --BLE audio--> companion app --text over tsnet/direct/LAN--> PC/Hermes`.
+Topology: `device --BLE audio--> companion app --text over tsnet/direct/LAN--> bridge on the PC --> agent`.
+The agent can read freely; changing a file or running a command must be accepted on the pendant.
 No direct device-to-PC BLE link.
 Intended use: real remote access, not just the local network.
 
-The device has no awareness of Hermes or of any speech engine — the companion app manages connectivity, configuration and firmware updates over BLE. Device firmware will use Zephyr / nRF Connect SDK. A blank module needs a one-time SWD flash.
+The device has no built-in knowledge of the agents or of any speech engine — the companion app manages connectivity, configuration and firmware updates over BLE. Device firmware will use Zephyr / nRF Connect SDK. A blank module needs a one-time SWD flash.
 
 ## Hardware — fixed BOM
 
@@ -63,7 +64,10 @@ Selected parts for the build. See the [parts and tools reference](models/pcb/BOM
 
 ## Repository layout
 
-- `docs/DESIGN.md` — full decision log: Bluetooth, form factor, MCU, audio, enclosure, companion app, licence, UX state machine, charging/serviceability, BOM.
+- `firmware/` — the pendant's OS (Zephyr / nRF Connect SDK), no code yet.
+- `app/` — the Android companion app, no code yet.
+- `docs/DESIGN.md` — full decision log: Bluetooth, form factor, MCU, audio, enclosure, companion app, agents, device settings, licence, UX state machine, charging/serviceability, BOM.
+- `docs/protocol.md` — Bluetooth protocol between the pendant and the app (draft).
 - `docs/build_tracklist_template.md` — build checklist for DIY builders.
 - `models/case/` — parametric SolidCraft shell, see `models/case/README.md`.
 - `models/pcb/` — KiCad schematic and routed nRF52840 rev 2.1 board, see `models/pcb/README.md`.
@@ -80,8 +84,9 @@ Selected parts for the build. See the [parts and tools reference](models/pcb/BOM
 
 ## Licence
 
-Multi-licence, same pattern as Wizards Towers/turbofat. Full rationale: `docs/DESIGN.md#licence--decided-2026-11-09`.
+Multi-licence, same pattern as Wizards Towers/turbofat. Each folder has its own `LICENSE` file, listed in [LICENSE.md](LICENSE.md). Rationale: the *Licence* section of `docs/DESIGN.md`.
 
-- **Device firmware: not chosen** — it no longer contains a speech engine, so nothing forces a licence on it.
+- **Device firmware: MIT.**
 - **Companion app (Android): MIT** — links Whistle (Apache-2.0) and Babylon.cpp (MIT), cited in a `NOTICE` file.
-- **Lord's own 3D models (shells): CC-BY-SA**, matching the "people remix it" intent.
+- **Lord's own 3D models (shells): CC-BY-SA**, matching the "people remix it" intent. Same for the documentation.
+- **Circuit board: CERN-OHL-S-2.0.**

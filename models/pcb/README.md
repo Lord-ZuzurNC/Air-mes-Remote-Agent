@@ -169,3 +169,11 @@ python3 export_jlcpcb.py
 Routing uses F.Cu, In2.Cu and B.Cu for 1,029 segments and 148 plated vias (0.45 mm land, 0.20 mm drill). In1.Cu is reserved for the ground plane. The protected routes include the USB pair and both connector orientations, the direct F.Cu crystal branches, the display boost switching node and the microphone escapes beside the panel slot. Crystal branch trees are 4.92 and 4.75 mm on F.Cu. USB uses a coupled In2.Cu trunk with 0.30 mm centre spacing through the longest horizontal section. USB impedance, eye and enumeration are unverified on hardware.
 
 KiCad 10.0.6 ERC reported zero errors and one warning for the grounded MAX98357A exposed pad. DRC reported zero violations, zero unconnected pads and zero schematic parity issues. The 67 CPL rows agree with KiCad's position export. [ERC](kicad/erc_report.txt) · [DRC](kicad/drc_report.txt)
+
+## Licence
+
+Copyright 2026 LordZNC. This source describes Open Hardware and is licensed under the [CERN-OHL-S v2](LICENSE).
+
+You may redistribute and modify this source and make products using it under the terms of the CERN-OHL-S v2 (<https://ohwr.org/cern_ohl_s_v2.txt>). This source is distributed WITHOUT ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING OF MERCHANTABILITY, SATISFACTORY QUALITY AND FITNESS FOR A PARTICULAR PURPOSE. Please see the CERN-OHL-S v2 for applicable conditions.
+
+Source location: <https://github.com/Lord-ZuzurNC/Air-mes-Remote-Agent>

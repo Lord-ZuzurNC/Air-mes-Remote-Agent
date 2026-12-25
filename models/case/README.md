@@ -533,4 +533,4 @@ includes the insert bosses. Printing and fit checks are pending.
 
 ---
 
-Licence: CC-BY-SA-4.0.
+Licence: [CC-BY-SA-4.0](LICENSE).
