@@ -15,7 +15,7 @@ Form factor target: a rectangular pendant, no fixed wearing mechanism — pocket
 The project is a free DIY build.
 
 **Status: design phase, hardware ahead of firmware.**
-No code exists yet, neither on the device nor in the companion app.
+No code exists yet on the device or in the companion app. A first version of the bridge to Claude Code works from the terminal.
 The KiCad rev 2.1 schematic and four-layer board use the nRF52840. The SolidCraft case v0.2 follows that board.
 `docs/DESIGN.md` is the source of truth for every decision below; this file only summarises it.
 
@@ -66,6 +66,7 @@ Selected parts for the build. See the [parts and tools reference](models/pcb/BOM
 
 - `firmware/` — the pendant's OS (Zephyr / nRF Connect SDK), no code yet.
 - `app/` — the Android companion app, no code yet.
+- `bridge/` — program for the computer that links the app to the agent. First version, Claude Code only.
 - `docs/DESIGN.md` — full decision log: Bluetooth, form factor, MCU, audio, enclosure, companion app, agents, device settings, licence, UX state machine, charging/serviceability, BOM.
 - `docs/protocol.md` — Bluetooth protocol between the pendant and the app (draft).
 - `docs/build_tracklist_template.md` — build checklist for DIY builders.
@@ -87,6 +88,7 @@ Selected parts for the build. See the [parts and tools reference](models/pcb/BOM
 Multi-licence, same pattern as Wizards Towers/turbofat. Each folder has its own `LICENSE` file, listed in [LICENSE.md](LICENSE.md). Rationale: the *Licence* section of `docs/DESIGN.md`.
 
 - **Device firmware: MIT.**
+- **Bridge: MIT.**
 - **Companion app (Android): MIT** — links Whistle (Apache-2.0) and Babylon.cpp (MIT), cited in a `NOTICE` file.
 - **Lord's own 3D models (shells): CC-BY-SA**, matching the "people remix it" intent. Same for the documentation.
 - **Circuit board: CERN-OHL-S-2.0.**

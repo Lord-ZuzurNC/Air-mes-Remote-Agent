@@ -470,7 +470,8 @@ pendant --BLE--> app --Tailscale / direct / LAN, token--> bridge --ACP--> agent
 ```
 
 - The bridge runs where the agent runs, starts it, and requires the app's
-  token. It will live in `bridge/`, under MIT like the app. No code yet.
+  token. It lives in [`bridge/`](../bridge/README.md), under MIT like the
+  app. First version (2026-12-25): Claude Code only.
 - Each agent has one working folder, chosen in the bridge's configuration.
   The phone cannot change it.
 - Each agent keeps its own conversation. The app has a "new conversation"
@@ -488,13 +489,17 @@ selected. Accepting is for that one action, never "always". No answer in
 60 s is a refusal. A request too long for the pendant can only be accepted
 in the app, where it is shown in full.
 
-This relies on the agent asking. Two known traps to handle in the bridge:
+This relies on the agent asking. Known traps for the bridge:
+- Claude Code's adapter starts in a mode that acts without asking (measured
+  2026-12-25: file written and command run, no question). The bridge
+  imposes the Manual mode and does not start without it.
 - Vibe accepts file edits without asking by default: use its `ask` policy.
 - Permissions the user has already granted on the computer, such as Claude
-  Code's allow rules, are applied without asking.
+  Code's allow rules, are applied without asking. The bridge does not load
+  Claude's settings files; tested with rules allowing both actions.
 
 An agent is only offered once a test has shown that it asks for a file edit
-and for a command.
+and for a command. Claude Code passes on 2026-12-25; the others are not tested.
 
 **Long tasks.** After 2 min the app says that the work continues and frees
 the pendant. The result arrives as a reminder on ARA, or as a phone
