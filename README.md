@@ -23,10 +23,10 @@ The KiCad rev 2.1 schematic and four-layer board use the nRF52840. The SolidCraf
 
 The e-paper screen will show the menu and a small virtual pet (Tamagotchi / Flipper Zero style).
 
-- **Power/Connect** — short press: connect over BLE. Long press: power on/off. In menu: confirm.
-- **Talk** — push-to-talk: hold to talk, release to stop. In menu: down.
-- **Stop** — short press: stop everything. Long press: mute/unmute the mic. In menu: up.
-- **Menu** — short press: open settings. Long press: back.
+- **Power/Connect** — short press: connect over BLE; once connected, start or end hands-free conversation. Long press: power on/off. In menu: confirm.
+- **Talk** — push-to-talk: hold to talk, release to stop. Double press: start a voice memo; one press ends it. In menu: down.
+- **Stop** — short press: stop everything (a memo in progress is kept). Long press: mute/unmute the mic. In menu: up.
+- **Menu** — short press: open settings, including Erase all. Long press: back.
 
 ## Architecture (decided)
 
