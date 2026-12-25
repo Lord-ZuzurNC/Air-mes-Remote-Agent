@@ -24,13 +24,14 @@ shape printed four times) and 23 component ghosts in one SolidCraft
 design. The 1 mm clearance check covered all 29 bodies and found zero
 overlaps.
 
-The PNG renders below are from v0.1 and are stale. The iso view shows the
+The PNG renders below are from v0.2 (2026-12-25); their colours only
+separate the parts. The iso view shows the
 right long wall with the USB-C opening and two button caps. The back view
 shows the speaker grille and the two screws at the bottom end.
 
-![v0.1 iso view](ara_case_iso.png)
+![v0.2 iso view](ara_case_iso.png)
 
-![v0.1 back view](ara_case_back.png)
+![v0.2 back view](ara_case_back.png)
 
 ## Files
 
@@ -41,7 +42,7 @@ shows the speaker grille and the two screws at the bottom end.
 | `ara_bezel.stl`                         | Bezel re-exported for v0.2 (flip to print front-face down)                                       |
 | `ara_button_cap.stl`                    | Button cap from v0.1 (prints as it lies, no support), one shape to print four times               |
 | `ara_case_assembly.step`                | All 29 bodies re-exported for v0.2, for import into other CAD                                     |
-| `ara_case_iso.png`, `ara_case_back.png` | Historical v0.1 renders (stale)                                                                  |
+| `ara_case_iso.png`, `ara_case_back.png` | v0.2 renders (`solidcraft-cli snapshot`)                                                               |
 
 ## Axes and orientation words
 
@@ -167,9 +168,13 @@ The stack keeps its height: the thicker panel takes 0.08 mm from the foam (`disp
 `batt_w`; side play is 0.32 mm per side.
 
 The 0.35 mm battery-to-PCB gap is about 5% of the measured pack thickness.
-The pack's allowance for swelling over its life is unvalidated. Four
-non-manifold edges were reported in v0.1 where the screw counterbores
-were tangent to the screw pads. The edge count was not re-measured for v0.2.
+The pack's allowance for swelling over its life is unvalidated.
+
+**2026-12-25 — screw pads.** The Ø4.2 counterbores were tangent to the
+edges of the screw pads, which left four non-manifold edges and no wall
+there. A Ø5.8 round (`ScrewPadRoundA`/`B`) now gives 0.8 mm of wall around
+each counterbore. The exported shell has no non-manifold edge, and the
+clearances under 1 mm between bodies are unchanged, with zero overlaps.
 
 ## Display window
 
@@ -302,7 +307,7 @@ ledges; the hooks and screws are what keep that stack shut.
 | ------------------------ | ----- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Posts ×2                 | bezel | Ø4.0, z 3.1 → 11.3, centred at X −37.4 and Y ±10.5 mm                                                                        |
 | Insert bosses ×2         | bezel | Ø6.0 × 4.0 mm, z 3.1 → 7.1; hole Ø3.2 × 3.6 mm deep (`insert_l` + 0.6 mm), with Ø2.2 screw clearance above it (`PostPilot`, `BossPilot` cuts) |
-| Screw seats ×2           | shell | Floor thickened to 3.0 mm, Ø2.2 through, existing Ø4.2 × 1.8 mm counterbores from the back                                  |
+| Screw seats ×2           | shell | Floor thickened to 3.0 mm with a Ø5.8 round, Ø2.2 through, existing Ø4.2 × 1.8 mm counterbores from the back                                  |
 | Hooks ×2                 | bezel | Tongue 1.2 × 6 × 2.0 mm under the plate, nose 0.9 mm into the wall, z 9.5 → 10.5                                              |
 | Hook pockets ×2          | shell | 1.0 mm deep × 6.6 × 1.35 mm, z 9.3 → 10.65; 1.0 mm of wall outside                                                          |
 | Screws ×2                | hardware | M2 × 8 mm Phillips or Pozidriv machine screws, e.g. Multicomp Pro `MP007336`; heads sit in the existing Ø4.2 counterbores |
@@ -325,7 +330,7 @@ Volumes, bounding boxes and face counts from the v0.2 rebuild.
 
 | Body                  | Bounding box (mm)  | Volume (mm³) | Faces       |
 | --------------------- | ------------------ | ------------ | ----------- |
-| `BottomShell`         | 85.8 × 33.8 × 12.5 | 10 343.39    | 140, closed |
+| `BottomShell`         | 85.8 × 33.8 × 12.5 | 10 356.50    | 152, closed |
 | `Bezel`               | 83.55 × 31.5 × 9.4 | 2 007.59     | 66, closed  |
 | `ButtonCap1–4 (each)` | 6.6 × 3.21 × 3.1   | 54.52        | 10, closed  |
 | `G_PCB`               | 79.95 × 29.3 × 1   | 2 274.32     | 12, closed  |
