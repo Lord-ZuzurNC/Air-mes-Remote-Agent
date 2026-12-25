@@ -65,7 +65,7 @@ Selected parts for the build. See the [parts and tools reference](models/pcb/BOM
 ## Repository layout
 
 - `firmware/` — the pendant's OS (Zephyr / nRF Connect SDK), no code yet.
-- `app/` — the Android companion app, no code yet.
+- `app/` — the Android companion app. First version: typed questions and approvals, no voice or pendant yet.
 - `bridge/` — program for the computer that links the app to the agent. First version, Claude Code only.
 - `docs/DESIGN.md` — full decision log: Bluetooth, form factor, MCU, audio, enclosure, companion app, agents, device settings, licence, UX state machine, charging/serviceability, BOM.
 - `docs/protocol.md` — Bluetooth protocol between the pendant and the app (draft).

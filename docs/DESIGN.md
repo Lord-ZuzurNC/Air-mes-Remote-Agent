@@ -419,7 +419,9 @@ aren't forced into running a VPS:
    `tsnet` (Tailscale's official embeddable library — real prior art
    exists for exactly this on Android, no separate Tailscale app needed).
    Joins a tailnet together with the home PC; zero public exposure,
-   WireGuard end-to-end.
+   WireGuard end-to-end. Built (2026-12-25): it does not take Android's VPN
+   slot, so another VPN, such as Proton VPN, should be able to stay on (to
+   confirm on the phone). The token is only ever sent to a device of the tailnet.
 2. **Direct connection.** The user types in their own endpoint
    (IP/domain + port) — port-forward, reverse proxy, whatever they've set
    up. The app shows an explicit security warning when this mode is

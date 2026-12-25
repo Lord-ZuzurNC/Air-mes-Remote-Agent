@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="new_conversation">New conversation</string>
+    <string name="question">Your question</string>
+    <string name="send">Send</string>
+    <string name="stop">Stop</string>
+    <string name="working">Working…</string>
+    <string name="empty">Ask a question to the agent on your computer.</string>
+    <string name="approval_title">Allow this action?</string>
+    <string name="accept">Accept</string>
+    <string name="refuse">Refuse</string>
+    <string name="approval_accepted">Accepted: %s</string>
+    <string name="approval_refused">Refused: %s</string>
+
+    <string name="network">Network</string>
+    <string name="control_url">Headscale address (empty for Tailscale)</string>
+    <string name="connect">Connect</string>
+    <string name="sign_in">Open the sign-in page</string>
+    <string name="leave">Disconnect this phone</string>
+    <string name="state_off">Not connected</string>
+    <string name="state_starting">Connecting…</string>
+    <string name="state_sign_in">Sign in to add this phone to your network.</string>
+    <string name="state_approval">An administrator of your network must approve this phone.</string>
+    <string name="state_running">Connected</string>
+    <string name="bridge">Computer</string>
+    <string name="no_computer">No other device on your network yet.</string>
+    <string name="refresh">Refresh the list</string>
+    <string name="token">Bridge token</string>
+    <string name="token_help">On the computer, in ~/.config/ara-bridge/token</string>
+
+    <string name="error_unreachable">The computer does not answer. Check that it is on and that the bridge is running.</string>
+    <string name="error_token">The bridge refuses the token.</string>
+    <string name="error_busy">The bridge is busy, or this request is closed.</string>
+    <string name="error_silent">The connection was lost, so the work was cancelled.</string>
+    <string name="error_stopped">Stopped.</string>
+</resources>

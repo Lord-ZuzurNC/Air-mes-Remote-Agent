@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- No backup: the app holds the bridge token and the phone's tailnet key. -->
+    <application
+        android:name="ara.App"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/no_transfer"
+        android:icon="@mipmap/icon"
+        android:label="ARA"
+        android:theme="@style/App">
+        <activity
+            android:name="ara.MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

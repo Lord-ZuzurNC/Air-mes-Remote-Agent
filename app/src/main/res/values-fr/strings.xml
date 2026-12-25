@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings">Réglages</string>
+    <string name="back">Retour</string>
+    <string name="new_conversation">Nouvelle conversation</string>
+    <string name="question">Ta question</string>
+    <string name="send">Envoyer</string>
+    <string name="stop">Arrêter</string>
+    <string name="working">En cours…</string>
+    <string name="empty">Pose une question à l’agent de ton ordinateur.</string>
+    <string name="approval_title">Autoriser cette action ?</string>
+    <string name="accept">Accepter</string>
+    <string name="refuse">Refuser</string>
+    <string name="approval_accepted">Accepté : %s</string>
+    <string name="approval_refused">Refusé : %s</string>
+
+    <string name="network">Réseau</string>
+    <string name="control_url">Adresse Headscale (vide pour Tailscale)</string>
+    <string name="connect">Se connecter</string>
+    <string name="sign_in">Ouvrir la page de connexion</string>
+    <string name="leave">Déconnecter ce téléphone</string>
+    <string name="state_off">Non connecté</string>
+    <string name="state_starting">Connexion…</string>
+    <string name="state_sign_in">Connecte-toi pour ajouter ce téléphone à ton réseau.</string>
+    <string name="state_approval">Un administrateur de ton réseau doit approuver ce téléphone.</string>
+    <string name="state_running">Connecté</string>
+    <string name="bridge">Ordinateur</string>
+    <string name="no_computer">Aucun autre appareil sur ton réseau pour le moment.</string>
+    <string name="refresh">Actualiser la liste</string>
+    <string name="token">Jeton du pont</string>
+    <string name="token_help">Sur l’ordinateur, dans ~/.config/ara-bridge/token</string>
+
+    <string name="error_unreachable">L’ordinateur ne répond pas. Vérifie qu’il est allumé et que le pont tourne.</string>
+    <string name="error_token">Le pont refuse le jeton.</string>
+    <string name="error_busy">Le pont est occupé, ou cette demande est fermée.</string>
+    <string name="error_silent">La connexion a été perdue, le travail est donc annulé.</string>
+    <string name="error_stopped">Arrêté.</string>
+</resources>
