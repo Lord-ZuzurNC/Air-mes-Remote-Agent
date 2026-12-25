@@ -1,5 +1,8 @@
 name: Notify Discord Ara
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: ['main']
