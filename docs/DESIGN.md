@@ -11,7 +11,10 @@ Source of truth for this project. The general registry (`projets.md`, skill
   The device is a BLE audio terminal: microphone audio goes out, reply
   audio comes in. Only text crosses the internet. No speech model and no
   speech synthesiser in the firmware. Pipeline: see *Audio pipeline*.
-- **Talk button is push-to-talk only.** No toggle mode in v1.
+- **Holding Talk is push-to-talk** and stays the default way to talk.
+  Superseded (2026-12-25): "push-to-talk only, no toggle mode in v1". Memo
+  and hands-free modes are added, see *Memo, hands-free, expressions, erase
+  all*.
 - **Intended use: real remote access**, not just the local network.
 - **BLE link to the relay must be as low-power as possible** while
   carrying real-time audio in both directions during an exchange. Full
@@ -460,10 +463,11 @@ an Error/timeout state (Talk pressed with no connection, link lost during
 an exchange, or no reply in time).
 
 **Buttons per context:**
-- **Power/Connect:** Standby→Connecting (short); Connected→Off (long);
-  in menu = validate.
+- **Power/Connect:** Standby→Connecting (short); Connected/idle→Hands-free
+  (short, 2026-12-25); Connected→Off (long); in menu = validate.
 - **Talk:** push-to-talk, only live in Connected/idle (otherwise shows an
-  error icon rather than doing nothing silently).
+  error icon rather than doing nothing silently). Double press = start a
+  memo, then one press = end it (2026-12-25).
 - **Stop:** interrupts from any active state (Listening/Thinking/Speaking)
   back to Connected/idle — not to Standby, the BLE session stays open.
   It also tells the phone to abort (see *Audio pipeline*). Long press: mute/unmute mic, a persistent state shown by its own icon,
@@ -477,6 +481,71 @@ an exchange, or no reply in time).
 connecting timeout ~30 s → back to Standby; session inactivity timeout
 (a few minutes) → auto-disconnect to save power; max Talk hold duration
 ~30-60 s (stuck-button safety net).
+
+## Memo, hands-free, expressions, erase all — decided (2026-12-25)
+
+Four additions prompted by a look at the OHO Cortex prelaunch page. None
+needs a board change. Gestures and durations are starting values; nothing
+here is implemented or measured.
+
+**Memo — capture without asking for a reply.**
+- Double press on Talk from Connected/idle starts it; one press on Talk
+  ends it. Stop also ends it. Both keep the memo; deleting is done in the
+  app.
+- Double press = a first press under 300 ms, then a second within 300 ms.
+  Capture still starts on the first press, so holding Talk gains no delay;
+  the audio of that first short press is dropped.
+- Same ADPCM stream as Talk, with a mode field on the control
+  characteristic. The phone transcribes and files the memo. It is not sent
+  to Hermes unless the user does so from the app.
+- Maximum 10 min. Past 30 s this relies on Whistle's windowed
+  transcription, still to be tested: the app keeps the audio until the
+  transcription has succeeded.
+- **Needs the phone connected.** If the link drops, the app keeps what it
+  received and the device shows the error pose. Offline memos would need an
+  external flash chip (16 MB holds about 35 min at 64 kbit/s): not planned.
+
+**Hands-free — a conversation without holding Talk.**
+- Short press on Power/Connect from Connected/idle starts it; the same
+  press, or Stop, ends it.
+- Loop: Listening → Thinking → Speaking → Listening. The phone detects the
+  end of speech and tells the device to stop capturing. One turn is capped
+  at 30 s, like Talk.
+- The mic is off while the device speaks: there is no echo cancellation, so
+  the user cannot interrupt by voice, only with Stop.
+- Ends by itself after 20 s without speech. The mic and radio stay active
+  while it waits, so it costs far more than Connected/idle.
+
+Mute blocks Talk, memo and hands-free alike.
+
+**Expressions — the pet shows the state.** One still pose per state, no
+fluid animation: a partial refresh takes about 0.4 s. The pet is ARA's own
+character, not OHO's pair of round eyes. An icon or short word stays next
+to it, so the state never depends on reading the expression.
+
+| State                    | Pose                                    |
+| ------------------------ | --------------------------------------- |
+| Standby, Connected/idle  | at rest, with the time                  |
+| Listening                | attentive                               |
+| Memo                     | taking notes, with the elapsed minutes  |
+| Thinking                 | looking away                            |
+| Speaking                 | mouth open                              |
+| Error/timeout            | confused                                |
+| Reminder                 | alert, with the reminder text           |
+
+Reminders are sent by the app, so they only arrive while the device is
+connected; the session inactivity timeout limits their use. To
+revisit once connected-idle current is measured on the nRF52840.
+
+**Erase all — a menu entry.**
+- A confirmation screen opens with "No" selected.
+- The device erases its bonds and settings, then restarts as new.
+- If the phone is connected, the app is told first and asks for its own
+  confirmation before deleting memos, transcripts, settings and the Hermes
+  auth token. Someone who finds the pendant therefore cannot wipe the phone.
+- If it is not connected, the screen says that only the device was erased.
+- Not covered: Hermes' own history, and the pairing entry in Android's
+  Bluetooth settings, which the user may have to remove by hand.
 
 ## Platform direction — kept in mind, not v1 scope (2026-11-09)
 
